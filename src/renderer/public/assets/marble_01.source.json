@@ -1,0 +1,33 @@
+{
+  "source": "https://polyhaven.com/a/marble_01",
+  "license": "CC0-1.0",
+  "files": {
+    "gltf": {
+      "size": 2676,
+      "md5": "80c687b4c29675661a2fcf07853a8521",
+      "include": {
+        "textures/marble_01_rough_1k.jpg": {
+          "size": 91848,
+          "md5": "59cef1be1b7376c9d0dcc7a64adf7882",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/marble_01/marble_01_rough_1k.jpg"
+        },
+        "marble_01.bin": {
+          "size": 2369108,
+          "md5": "2deb1a2d56ed4bd5bc5c863742c99c54",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/gltf/8k/marble_01/marble_01.bin"
+        },
+        "textures/marble_01_diff_1k.jpg": {
+          "size": 305029,
+          "md5": "04325ced5018eb8a2e598a4ef69cb176",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/marble_01/marble_01_diff_1k.jpg"
+        },
+        "textures/marble_01_nor_gl_1k.jpg": {
+          "size": 110230,
+          "md5": "fa073d722cde733c1bd6cc6e8897c8e3",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/marble_01/marble_01_nor_gl_1k.jpg"
+        }
+      },
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/gltf/1k/marble_01/marble_01_1k.gltf"
+    }
+  }
+}

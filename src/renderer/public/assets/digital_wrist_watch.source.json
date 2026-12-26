@@ -1,0 +1,33 @@
+{
+  "source": "https://polyhaven.com/a/digital_wrist_watch",
+  "license": "CC0-1.0",
+  "files": {
+    "gltf": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/digital_wrist_watch/digital_wrist_watch_1k.gltf",
+      "md5": "2b8764e4f1a2169771cc118576d3bf0e",
+      "size": 9414,
+      "include": {
+        "textures/digital_wrist_watch_nor_gl_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/digital_wrist_watch/digital_wrist_watch_nor_gl_1k.jpg",
+          "md5": "736799b74a49324648c6b6fff8eaafb9",
+          "size": 509108
+        },
+        "textures/digital_wrist_watch_diff_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/digital_wrist_watch/digital_wrist_watch_diff_1k.jpg",
+          "md5": "17d2e6d2e1f7906e52337fa2db975a96",
+          "size": 547337
+        },
+        "textures/digital_wrist_watch_arm_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/digital_wrist_watch/digital_wrist_watch_arm_1k.jpg",
+          "md5": "2972b3dc2b395a21247a1d1f9e08a49d",
+          "size": 670069
+        },
+        "digital_wrist_watch.bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/digital_wrist_watch/digital_wrist_watch.bin",
+          "md5": "54b64f23c8a83a9ef424d068a67151b3",
+          "size": 427780
+        }
+      }
+    }
+  }
+}
