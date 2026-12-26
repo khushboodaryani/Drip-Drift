@@ -57,11 +57,21 @@ export function localDate(date = new Date()) {
 }
 export function reward(save: Save, result: Result, showdown = false, today = localDate()) {
   const dailyBonus = save.daily !== today ? 150 : 0
-  const coins = 50 + Math.min(150, Math.floor(result.score / (result.mode === 'fashion' ? 1 : 15))) + (showdown ? 250 : 0) + dailyBonus
-  const xp = result.won ? 120 : 70
-  return { coins, xp, dailyBonus, save: { ...save, coins: save.coins + coins, xp: save.xp + xp, rounds: save.rounds + 1,
-    wins: save.wins + Number(result.won), daily: today,
-    records: { ...save.records, [result.mode]: Math.max(save.records[result.mode], result.score) } } }
+  const baseCoins = 50
+  const performanceCoins = Math.min(100, Math.floor(result.score / (result.mode === 'fashion' ? 1 : 15)))
+  const winBonus = result.won ? 50 : 0
+  const showdownBonus = showdown ? 250 : 0
+  const coins = baseCoins + performanceCoins + winBonus + showdownBonus + dailyBonus
+  const xp = (result.won ? 120 : 70) + Math.min(30, Math.floor(result.score / (result.mode === 'fashion' ? 4 : 100))) + (showdown ? 100 : 0)
+  return {
+    coins, xp, dailyBonus,
+    breakdown: { baseCoins, performanceCoins, winBonus, showdownBonus, dailyBonus },
+    save: {
+      ...save, coins: save.coins + coins, xp: save.xp + xp, rounds: save.rounds + 1,
+      wins: save.wins + Number(result.won), daily: today,
+      records: { ...save.records, [result.mode]: Math.max(save.records[result.mode], result.score) }
+    }
+  }
 }
 export function purchase(save: Save, key: string, price: number): Save {
   if (save.owned.includes(key) || save.coins < price || price < 0) return save

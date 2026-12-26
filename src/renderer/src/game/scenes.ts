@@ -24,15 +24,29 @@ export class RaceScene extends ArcadeScene {
   private lateral = 0
   private speed = 0
   private nitro = 100
+  private nitroReady = true
   private score = 0
   private combo = 1
   private hits = 0
   private invincible = 0
   private spawn = 0
   private distance = 0
+  private steerSmooth = 0
+  private callout = ''
+  private calloutTimer = 0
+  private calloutText!: Phaser.GameObjects.Text
   private items: RoadItem[] = []
   private boostWasOn = false
   constructor(options: GameOptions) { super('race', options) }
+  create() {
+    super.create()
+    this.calloutText = this.add.text(640, 120, '', { fontFamily: 'Arial', fontSize: '20px', fontStyle: 'bold', color: '#f3d8b6' }).setOrigin(0.5).setDepth(20)
+  }
+  private flashCallout(text: string, color = '#f3d8b6') {
+    this.callout = text
+    this.calloutTimer = 0.95
+    this.calloutText.setColor(color).setText(text).setAlpha(1)
+  }
   update(_time: number, delta: number) {
     if (this.ended) return
     const dt = Math.min(delta, 50) / 1000
@@ -40,21 +54,32 @@ export class RaceScene extends ArcadeScene {
     const input = this.options.controls
     const accelerating = input.down('accelerate')
     const braking = input.down('brake')
-    const boosting = input.down('space') && this.nitro > 2 && !braking
+    if (this.nitro <= 1) this.nitroReady = false
+    else if (this.nitro >= 18) this.nitroReady = true
+    const boosting = input.down('space') && this.nitroReady && this.nitro > 1 && !braking
     const car = cars[this.options.save.car]
     const target = braking ? 85 : boosting ? 330 : accelerating ? car.speed * 2.8 : 170
     this.speed += (target - this.speed) * dt * (car.acceleration / 60)
-    this.nitro = Phaser.Math.Clamp(this.nitro + (boosting ? -35 : 12) * dt, 0, 100)
+    this.nitro = Phaser.Math.Clamp(this.nitro + (boosting ? -35 : 14) * dt, 0, 100)
     if (boosting && !this.boostWasOn) sound.play('nitro')
     this.boostWasOn = boosting
-    const steering = input.movement(performance.now())
-    this.lateral = steer(this.lateral, steering, dt, car.handling)
+    const rawSteering = input.movement(performance.now())
+    this.steerSmooth += (rawSteering - this.steerSmooth) * Math.min(1, dt * 16)
+    const agility = braking ? 1.45 : boosting ? 1.18 : 1.32
+    this.lateral = steer(this.lateral, rawSteering, dt, car.handling * agility)
     this.invincible = Math.max(0, this.invincible - dt)
     this.distance += this.speed * dt / 500
     this.score += dt * this.speed / 12
     this.spawn -= dt
     if (this.spawn <= 0) {
-      this.items.push({ lane: Phaser.Math.Between(-1, 1), depth: 0.03, coin: Math.random() < 0.4, passed: false, color: Phaser.Utils.Array.GetRandom([0x445a72, 0x91604b, 0x677265]) })
+      const blocked = new Set(this.items.filter(item => !item.coin && item.depth < 0.28).map(item => item.lane))
+      const coin = Math.random() < 0.4
+      const openLanes = [-1, 0, 1].filter(lane => !blocked.has(lane))
+      const lanePool = coin ? (openLanes.length ? openLanes : [-1, 0, 1]) : (openLanes.length > 1 ? openLanes : openLanes.length === 1 && blocked.size < 2 ? openLanes : [])
+      if (lanePool.length) {
+        const lane = Phaser.Utils.Array.GetRandom(lanePool)
+        this.items.push({ lane, depth: 0.03, coin, passed: false, color: Phaser.Utils.Array.GetRandom([0x445a72, 0x91604b, 0x677265]) })
+      }
       this.spawn = Math.max(0.4, 1 - this.elapsed / 100)
     }
     for (const item of this.items) {
@@ -62,15 +87,32 @@ export class RaceScene extends ArcadeScene {
       if (item.depth >= 0.83 && !item.passed) {
         item.passed = true
         const gap = Math.abs(this.lateral - item.lane)
-        if (item.coin && gap < 0.32) { this.score += 80 * this.combo; sound.play('coin') }
+        if (item.coin && gap < 0.34) {
+          const bonus = 80 * this.combo
+          this.score += bonus
+          this.flashCallout(`+${bonus} TOKEN`, '#ffdb75')
+          sound.play('coin')
+        }
         if (!item.coin && gap < 0.31 && !this.invincible) {
           this.hits++; this.combo = 1; this.speed *= 0.45; this.invincible = 1.1
+          this.flashCallout(`COLLISION (${this.hits}/5)`, '#ff6b81')
           this.cameras.main.shake(180, 0.009); this.cameras.main.flash(100, 140, 30, 45); sound.play('hit')
-        } else if (!item.coin && gap < 0.58 && gap >= 0.31) { this.combo = Math.min(5, this.combo + 1); this.score += 120 * this.combo; sound.play('coin') }
+        } else if (!item.coin && gap < 0.58 && gap >= 0.31) {
+          this.combo = Math.min(5, this.combo + 1)
+          const bonus = 120 * this.combo
+          this.score += bonus
+          this.flashCallout(`NEAR MISS ×${this.combo}  +${bonus}`, '#b39cd9')
+          sound.play('coin')
+        }
       }
     }
+    if (this.calloutTimer > 0) {
+      this.calloutTimer = Math.max(0, this.calloutTimer - dt)
+      this.calloutText.setAlpha(Math.min(1, this.calloutTimer * 2))
+      if (this.calloutTimer === 0 && this.callout) { this.callout = ''; this.calloutText.setText('') }
+    }
     this.items = this.items.filter(item => item.depth < 1.2)
-    this.options.road!.render(this.items,this.lateral,this.distance,this.speed,steering,boosting,this.elapsed,this.invincible)
+    this.options.road!.render(this.items,this.lateral,this.distance,this.speed,this.steerSmooth,boosting,this.elapsed,this.invincible)
     this.drawMeters()
     this.hud.setText(`NIGHT RUN  /  ${Math.max(0, Math.ceil(55 - this.elapsed))}s\n${Math.floor(this.score).toLocaleString()} PTS   ×${this.combo}`)
     if (this.elapsed >= 55) this.end({ mode: 'race', score: Math.floor(this.score), won: this.hits < 5, detail: `${this.hits} collisions · ${this.combo}× final multiplier` })
@@ -79,9 +121,9 @@ export class RaceScene extends ArcadeScene {
     const ink = this.ink.clear()
     ink.fillStyle(0x080c16, 0.8).fillRoundedRect(970, 550, 260, 120, 12)
     ink.fillStyle(0x554959).fillRect(995, 640, 210, 5)
-    ink.fillStyle(0xa995da).fillRect(995, 640, 210 * this.nitro / 100, 5)
+    ink.fillStyle(this.nitroReady ? 0xa995da : 0x6f627d).fillRect(995, 640, 210 * this.nitro / 100, 5)
     if (!this.data.get('speedText')) this.data.set('speedText', this.add.text(995, 570, '', { fontFamily: 'Arial', fontSize: '22px', color: '#eee5d4' }).setDepth(20))
-    ;(this.data.get('speedText') as Phaser.GameObjects.Text).setText(`${Math.floor(this.speed)} KM/H\nNITRO ${Math.floor(this.nitro)}%`)
+    ;(this.data.get('speedText') as Phaser.GameObjects.Text).setText(`${Math.floor(this.speed)} KM/H\nNITRO ${Math.floor(this.nitro)}%${this.nitroReady ? '' : ' · RECHARGING'}`)
   }
 }
 

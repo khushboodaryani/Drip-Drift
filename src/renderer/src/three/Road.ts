@@ -92,6 +92,7 @@ export async function road(save: Save) {
   const driver = raceVehicle()
   let lastTime = 0
   let yaw = 0
+  let roll = 0
   paintVehicle(driver, paints[save.paint],save.car)
   scene.add(driver.root)
   const traffic = new Map<number,ReturnType<typeof instantiate>[]>()
@@ -107,13 +108,15 @@ export async function road(save: Save) {
     render(items:Item[], lateral:number, distance:number, speed:number, steering:number, boost:boolean, time:number, hit:number){
       const center = lateral*6
       driver.root.position.x = center
-      const dt = time - lastTime
+      const dt = Math.max(0.001, time - lastTime)
       lastTime = time
-      yaw = THREE.MathUtils.damp(yaw, steering*.1, 18, dt)
+      yaw = THREE.MathUtils.damp(yaw, steering * .14, 18, dt)
+      roll = THREE.MathUtils.damp(roll, steering * .05, 14, dt)
       driver.root.rotation.y = Math.PI - yaw
+      driver.root.rotation.z = roll
       driver.root.visible = !hit || !!(Math.floor(time*14)%2)
-      camera.position.set(center*.63,4.05,9)
-      camera.lookAt(center*.78,1,-6)
+      camera.position.set(center*.72,4.05,9)
+      camera.lookAt(center*.84,1,-6)
       camera.fov = THREE.MathUtils.damp(camera.fov,52+speed*.021+(boost?5:0),6,dt)
       camera.updateProjectionMatrix()
       camera.updateMatrixWorld()

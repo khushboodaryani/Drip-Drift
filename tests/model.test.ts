@@ -33,11 +33,16 @@ describe('progress and purchases', () => {
     expect(second.save.rounds).toBe(2)
     expect(validSave(second.save)).toBe(true)
   })
-  it('preserves personal best and grants the explicit showdown bonus', () => {
+  it('preserves personal best and grants explicit win and showdown bonuses', () => {
     const initial = { ...freshSave(), daily: '2026-12-25', records: { race: 5000, fight: 0, fashion: 0 } }
-    const result = { mode: 'race' as const, score: 100, won: false, detail: '' }
-    expect(reward(initial, result, false, initial.daily).save.records.race).toBe(5000)
-    expect(reward(initial, result, true, initial.daily).coins - reward(initial, result, false, initial.daily).coins).toBe(250)
+    const loss = { mode: 'race' as const, score: 1500, won: false, detail: '' }
+    const win = { mode: 'race' as const, score: 1500, won: true, detail: '' }
+    const lostReward = reward(initial, loss, false, initial.daily)
+    const wonReward = reward(initial, win, false, initial.daily)
+    expect(lostReward.save.records.race).toBe(5000)
+    expect(wonReward.coins - lostReward.coins).toBe(50)
+    expect(wonReward.breakdown.winBonus).toBe(50)
+    expect(reward(initial, loss, true, initial.daily).coins - lostReward.coins).toBe(250)
   })
   it('uses a local calendar date', () => {
     expect(localDate(new Date(2026, 0, 2, 23, 59))).toBe('2026-01-02')
