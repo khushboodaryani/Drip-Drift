@@ -1,0 +1,31 @@
+.studio-view{position:relative;isolation:isolate;overflow:hidden;min-height:150px;touch-action:none}
+.studio-canvas,.studio-canvas canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.studio-controls{position:absolute;bottom:13px;left:20px;right:20px;display:flex;align-items:center;justify-content:space-between;gap:15px;color:#b7a5b4;font-size:8px;letter-spacing:1.5px;pointer-events:none}
+.studio-controls button{pointer-events:auto;background:#15111bd9;border:1px solid #a58d7155;color:#f2d3a2;padding:10px 13px;font-size:10px;letter-spacing:.5px}
+.asset-status{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:15px;padding:30px;text-align:center;color:#d4c3d5;font-size:11px;background:radial-gradient(ellipse,#39213255,transparent 75%)}
+.asset-status button{border:1px solid #b79c72;padding:10px 16px}
+.asset-spinner{width:22px;height:22px;border:1px solid #ecd2a533;border-top-color:#ecd2a5;border-radius:50%;animation:asset-spin 1s linear infinite}
+@keyframes asset-spin{to{transform:rotate(360deg)}}
+.garage-car .studio-view{width:100%;height:390px;min-height:300px}
+.garage-car{pointer-events:auto}
+.car-art.studio-view{aspect-ratio:720/330;min-height:180px}
+.city.photographic-city{background-size:cover;background-position:center 48%;opacity:.6}
+.hero-art .studio-hero{position:absolute;inset:-12% -10% -2% -12%;min-height:440px}
+.character.studio-view{width:240px;height:520px;aspect-ratio:240/520}
+.boutique-preview>.character.studio-view{width:100%;height:100%;min-height:590px;left:0;top:0;transform:none;filter:none}
+.character-option>.character.studio-view{width:210px;height:370px;flex-shrink:0}
+.boutique-preview .preview-caption{pointer-events:none}
+.boutique-preview .preview-caption button{pointer-events:auto}
+.boutique-preview .studio-controls{bottom:145px}
+.revealing .character.studio-view{animation:none}
+.graphics-credits{font-size:9px;color:#a49aa9;line-height:1.7;margin-top:22px}
+@media(max-height:760px){.garage-car .studio-view{height:350px}.character-option>.character.studio-view{height:320px}}
+.studio-car .studio-canvas{mask-image:radial-gradient(ellipse closest-side,#000 63%,transparent 100%)}
+.game-wrap>.race-layer{position:absolute;width:min(100vw,177.7778vh);height:min(100vh,56.25vw);pointer-events:none}
+.game-wrap .game-host{position:relative}
+.boutique-preview>.studio-character{height:86%;min-height:470px}
+.boutique-preview .studio-controls{bottom:12px}
+.studio-character .studio-canvas,.studio-hero .studio-canvas{mask-image:linear-gradient(transparent,#000 7%,#000 91%,transparent)}
+.boutique-preview .preview-caption{bottom:2%;z-index:3}
+
+

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 180" width="1200" height="180" role="img" aria-label="Drip &amp; Drift — Own Your Style. Live Your Story.">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b0b13"/>
+      <stop offset="50%" stop-color="#14111f"/>
+      <stop offset="100%" stop-color="#0d0c16"/>
+    </linearGradient>
+    <radialGradient id="glow-pink" cx="22%" cy="50%" r="42%">
+      <stop offset="0%" stop-color="#f2a7c8" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#f2a7c8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow-lav" cx="78%" cy="45%" r="44%">
+      <stop offset="0%" stop-color="#b39cd9" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#b39cd9" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold-line" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#dabd86" stop-opacity="0"/>
+      <stop offset="30%" stop-color="#f2a7c8" stop-opacity="0.55"/>
+      <stop offset="50%" stop-color="#dabd86" stop-opacity="0.9"/>
+      <stop offset="70%" stop-color="#b39cd9" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#dabd86" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="title-grad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#f5efe4"/>
+      <stop offset="52%" stop-color="#f3dfbb"/>
+      <stop offset="100%" stop-color="#f5efe4"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="180" rx="16" fill="url(#bg)"/>
+  <rect width="1200" height="180" rx="16" fill="url(#glow-pink)"/>
+  <rect width="1200" height="180" rx="16" fill="url(#glow-lav)"/>
+  <rect x="0.75" y="0.75" width="1198.5" height="178.5" rx="15.25" fill="none" stroke="#dabd86" stroke-opacity="0.22" stroke-width="1.5"/>
+
+  <text x="600" y="42" text-anchor="middle" fill="#dabd86" font-family="'Avenir Next', Avenir, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" letter-spacing="5.5">AFTER HOURS COLLECTION · VOL. 01</text>
+
+  <text x="600" y="106" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="66" font-weight="700" letter-spacing="6" fill="url(#title-grad)">DRIP <tspan fill="#dabd86" font-style="italic" font-weight="400">&amp;</tspan> DRIFT</text>
+
+  <line x1="250" y1="126" x2="950" y2="126" stroke="url(#gold-line)" stroke-width="1.2"/>
+
+  <text x="600" y="153" text-anchor="middle" fill="#e8dce5" font-family="'Avenir Next', Avenir, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" letter-spacing="4.2">OWN YOUR STYLE.  LIVE YOUR STORY.</text>
+</svg>

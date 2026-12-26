@@ -1,0 +1,69 @@
+export const outfits = [
+  { name: 'After Hours', color: '#272939', accent: '#dabd86', price: 0, tags: ['Luxury Night', 'Midnight Rebel'] },
+  { name: 'Crimson Atelier', color: '#942d43', accent: '#f3d8b6', price: 160, tags: ['Red Carpet', 'Luxury Night'] },
+  { name: 'Track Society', color: '#e3e1d7', accent: '#d04748', price: 180, tags: ['Racing Icon', 'Street Style'] },
+  { name: 'Violet District', color: '#68518b', accent: '#c6e2db', price: 220, tags: ['Street Style', 'Midnight Rebel'] }
+]
+export const hairstyles = ['Sculpted', 'Swept back', 'Soft waves', 'High rise']
+export const skins = ['#c68c69', '#e6b99b', '#8c5944', '#583b32']
+export const paints = ['#b52f45', '#202735', '#e1ddd2', '#6e548f', '#234f54']
+export const themes = ['Luxury Night', 'Street Style', 'Red Carpet', 'Racing Icon', 'Midnight Rebel']
+export const cars = [
+  { name: 'Crimson GT', subtitle: 'A beautiful kind of danger.', price: 0, speed: 88, acceleration: 96, handling: 82, color: paints[0] },
+  { name: 'Phantom X', subtitle: 'Own the silence.', price: 650, speed: 91, acceleration: 86, handling: 96, color: paints[1] },
+  { name: 'Aurora RS', subtitle: 'Tomorrow, after dark.', price: 1000, speed: 99, acceleration: 88, handling: 85, color: paints[2] }
+]
+export type Mode = 'race' | 'fight' | 'fashion'
+export type Result = { mode: Mode; score: number; won: boolean; detail: string }
+export type Look = { avatar: number; outfit: number; hair: number; skin: number; accessory: number; styling: number; shoes: number; jacket: boolean }
+export type Save = {
+  version: 1; coins: number; xp: number; look: Look; car: number; paint: number;
+  owned: string[]; records: Record<Mode, number>; rounds: number; wins: number; daily: string;
+  settings: { sound: number; music: number; quality: 'high' | 'low'; fullscreen: boolean }
+}
+export const freshSave = (): Save => ({
+  version: 1, coins: 400, xp: 0,
+  look: { avatar: 0, outfit: 0, hair: 0, skin: 0, accessory: 0, styling: 0, shoes: 0, jacket: true },
+  car: 0, paint: 0, owned: ['outfit:0', 'hair:0', 'car:0'],
+  records: { race: 0, fight: 0, fashion: 0 }, rounds: 0, wins: 0, daily: '',
+  settings: { sound: 0.5, music: 0.3, quality: 'high', fullscreen: false }
+})
+const integer = (value: unknown, max = 1e9): value is number => Number.isInteger(value) && Number(value) >= 0 && Number(value) <= max
+export function validSave(value: unknown): value is Save {
+  if (!value || typeof value !== 'object') return false
+  const data = value as Save
+  return data.version === 1 && integer(data.coins) && integer(data.xp) && integer(data.rounds) && integer(data.wins)
+    && integer(data.car, 2) && integer(data.paint, 4) && !!data.look
+    && integer(data.look.avatar, 1) && integer(data.look.outfit, 3) && integer(data.look.hair, 3)
+    && integer(data.look.skin, 3) && integer(data.look.accessory, 3) && integer(data.look.styling, 2)
+    && integer(data.look.shoes, 2) && typeof data.look.jacket === 'boolean'
+    && Array.isArray(data.owned) && data.owned.length <= 32 && data.owned.every(item => /^(outfit:[0-3]|hair:[0-3]|car:[0-2]|accessory:[1-3])$/.test(item))
+    && data.owned.includes(`car:${data.car}`) && data.owned.includes(`outfit:${data.look.outfit}`)
+    && data.owned.includes(`hair:${data.look.hair}`) && (data.look.accessory === 0 || data.owned.includes(`accessory:${data.look.accessory}`))
+    && !!data.records && ['race', 'fight', 'fashion'].every(key => integer(data.records[key as Mode]))
+    && typeof data.daily === 'string' && data.daily.length <= 10 && !!data.settings
+    && ['sound', 'music'].every(key => typeof data.settings[key as 'sound'] === 'number' && data.settings[key as 'sound'] >= 0 && data.settings[key as 'sound'] <= 1)
+    && ['high', 'low'].includes(data.settings.quality) && typeof data.settings.fullscreen === 'boolean'
+}
+export function fashionScore(look: Look, theme: string) {
+  const compatibility = outfits[look.outfit].tags.includes(theme) ? 40 : 16
+  const color = look.shoes === (look.outfit % 3) ? 25 : 15
+  const combination = look.jacket === (theme !== 'Red Carpet') ? 20 : 12
+  const accessory = (look.accessory ? 10 : 0) + (look.styling ? 5 : 0)
+  return { compatibility, color, combination, accessory, total: compatibility + color + combination + accessory }
+}
+export function localDate(date = new Date()) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+export function reward(save: Save, result: Result, showdown = false, today = localDate()) {
+  const dailyBonus = save.daily !== today ? 150 : 0
+  const coins = 50 + Math.min(150, Math.floor(result.score / (result.mode === 'fashion' ? 1 : 15))) + (showdown ? 250 : 0) + dailyBonus
+  const xp = result.won ? 120 : 70
+  return { coins, xp, dailyBonus, save: { ...save, coins: save.coins + coins, xp: save.xp + xp, rounds: save.rounds + 1,
+    wins: save.wins + Number(result.won), daily: today,
+    records: { ...save.records, [result.mode]: Math.max(save.records[result.mode], result.score) } } }
+}
+export function purchase(save: Save, key: string, price: number): Save {
+  if (save.owned.includes(key) || save.coins < price || price < 0) return save
+  return { ...save, coins: save.coins - price, owned: [...save.owned, key] }
+}

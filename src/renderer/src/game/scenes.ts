@@ -1,0 +1,173 @@
+import { steer, type Controls } from './controls'
+import Phaser from 'phaser'
+import { cars, type Result, type Save } from '../../../shared/model'
+import { sound } from '../audio'
+
+export type GameOptions = { arena?: Awaited<ReturnType<typeof import('../three/Arena').arena>>; road?: Awaited<ReturnType<typeof import("../three/Road").road>>; save: Save; finish(result: Result): void; controls: Controls; ready(): void }
+abstract class ArcadeScene extends Phaser.Scene {
+  protected options: GameOptions
+  protected ink!: Phaser.GameObjects.Graphics
+  protected hud!: Phaser.GameObjects.Text
+  protected ended = false
+  protected elapsed = 0
+  constructor(key: string, options: GameOptions) { super(key); this.options = options }
+  create() {
+    this.ink = this.add.graphics()
+    this.hud = this.add.text(40, 28, '', { fontFamily: 'Arial', fontSize: '22px', color: '#f4e8cf', lineSpacing: 10 }).setDepth(20)
+    this.options.ready()
+  }
+  protected end(result: Result) { if (!this.ended) { this.ended = true; this.options.finish(result) } }
+}
+
+type RoadItem = { lane: number; depth: number; coin: boolean; passed: boolean; color: number }
+export class RaceScene extends ArcadeScene {
+  private lateral = 0
+  private speed = 0
+  private nitro = 100
+  private score = 0
+  private combo = 1
+  private hits = 0
+  private invincible = 0
+  private spawn = 0
+  private distance = 0
+  private items: RoadItem[] = []
+  private boostWasOn = false
+  constructor(options: GameOptions) { super('race', options) }
+  update(_time: number, delta: number) {
+    if (this.ended) return
+    const dt = Math.min(delta, 50) / 1000
+    this.elapsed += dt
+    const input = this.options.controls
+    const accelerating = input.down('accelerate')
+    const braking = input.down('brake')
+    const boosting = input.down('space') && this.nitro > 2 && !braking
+    const car = cars[this.options.save.car]
+    const target = braking ? 85 : boosting ? 330 : accelerating ? car.speed * 2.8 : 170
+    this.speed += (target - this.speed) * dt * (car.acceleration / 60)
+    this.nitro = Phaser.Math.Clamp(this.nitro + (boosting ? -35 : 12) * dt, 0, 100)
+    if (boosting && !this.boostWasOn) sound.play('nitro')
+    this.boostWasOn = boosting
+    const steering = input.movement(performance.now())
+    this.lateral = steer(this.lateral, steering, dt, car.handling)
+    this.invincible = Math.max(0, this.invincible - dt)
+    this.distance += this.speed * dt / 500
+    this.score += dt * this.speed / 12
+    this.spawn -= dt
+    if (this.spawn <= 0) {
+      this.items.push({ lane: Phaser.Math.Between(-1, 1), depth: 0.03, coin: Math.random() < 0.4, passed: false, color: Phaser.Utils.Array.GetRandom([0x445a72, 0x91604b, 0x677265]) })
+      this.spawn = Math.max(0.4, 1 - this.elapsed / 100)
+    }
+    for (const item of this.items) {
+      item.depth += dt * this.speed / 560
+      if (item.depth >= 0.83 && !item.passed) {
+        item.passed = true
+        const gap = Math.abs(this.lateral - item.lane)
+        if (item.coin && gap < 0.32) { this.score += 80 * this.combo; sound.play('coin') }
+        if (!item.coin && gap < 0.31 && !this.invincible) {
+          this.hits++; this.combo = 1; this.speed *= 0.45; this.invincible = 1.1
+          this.cameras.main.shake(180, 0.009); this.cameras.main.flash(100, 140, 30, 45); sound.play('hit')
+        } else if (!item.coin && gap < 0.58 && gap >= 0.31) { this.combo = Math.min(5, this.combo + 1); this.score += 120 * this.combo; sound.play('coin') }
+      }
+    }
+    this.items = this.items.filter(item => item.depth < 1.2)
+    this.options.road!.render(this.items,this.lateral,this.distance,this.speed,steering,boosting,this.elapsed,this.invincible)
+    this.drawMeters()
+    this.hud.setText(`NIGHT RUN  /  ${Math.max(0, Math.ceil(55 - this.elapsed))}s\n${Math.floor(this.score).toLocaleString()} PTS   ×${this.combo}`)
+    if (this.elapsed >= 55) this.end({ mode: 'race', score: Math.floor(this.score), won: this.hits < 5, detail: `${this.hits} collisions · ${this.combo}× final multiplier` })
+  }
+  private drawMeters() {
+    const ink = this.ink.clear()
+    ink.fillStyle(0x080c16, 0.8).fillRoundedRect(970, 550, 260, 120, 12)
+    ink.fillStyle(0x554959).fillRect(995, 640, 210, 5)
+    ink.fillStyle(0xa995da).fillRect(995, 640, 210 * this.nitro / 100, 5)
+    if (!this.data.get('speedText')) this.data.set('speedText', this.add.text(995, 570, '', { fontFamily: 'Arial', fontSize: '22px', color: '#eee5d4' }).setDepth(20))
+    ;(this.data.get('speedText') as Phaser.GameObjects.Text).setText(`${Math.floor(this.speed)} KM/H\nNITRO ${Math.floor(this.nitro)}%`)
+  }
+}
+
+export class FightScene extends ArcadeScene {
+  private player = 400
+  private rival = 870
+  private health = 100
+  private enemyHealth = 100
+  private cooldown = 0
+  private special = 100
+  private dodge = 0
+  private dodgeCooldown = 0
+  private attack = 0
+  private kick = false
+  private combo = 0
+  private score = 0
+  private phase = 0
+  private aiTimer = 1.5
+  private impact = 0
+  private freeze = 0
+  private status!: Phaser.GameObjects.Text
+  constructor(options: GameOptions) { super('fight', options) }
+  create() { super.create(); this.status = this.add.text(640, 145, 'CLOSE THE DISTANCE', { fontFamily: 'Arial', fontSize: '20px', color: '#d9b987' }).setOrigin(0.5) }
+  update(_time: number, delta: number) {
+    if (this.ended) return
+    const dt = Math.min(delta, 50) / 1000
+    if (this.freeze > 0) { this.freeze -= dt; return }
+    this.elapsed += dt; this.cooldown -= dt; this.dodge -= dt; this.dodgeCooldown -= dt; this.attack -= dt; this.impact -= dt
+    this.special = Math.min(100, this.special + dt * 7)
+    const input = this.options.controls
+    const now = performance.now()
+    const block = input.down('block')
+    const direction = Math.sign(this.rival - this.player) || 1
+    const movement = input.movement(now)
+    this.player = Phaser.Math.Clamp(this.player + movement * dt * (block ? 90 : 260), 90, 1190)
+    if (this.dodgeCooldown <= 0 && input.take("dodge", now)) { this.dodge = 0.32; this.dodgeCooldown = 0.85; this.player = Phaser.Math.Clamp(this.player + (Math.sign(movement) || -direction) * 105, 90, 1190) }
+    if (this.cooldown <= 0 && !block && this.dodge <= 0) {
+      const action = input.take('attack', now)
+      const special = action === 'space' && this.special >= 100
+      const kick = action === 'kick'
+      const punch = action === 'punch'
+      if (special || kick || punch) {
+        this.attack = 0.22; this.kick = kick; this.cooldown = special ? 0.85 : kick ? 0.55 : 0.31
+        if (special) this.special = 0
+        const reach = special ? 230 : kick ? 175 : 130
+        if (Math.abs(this.player - this.rival) < reach) {
+          const damage = special ? 23 : kick ? 10 : 6
+          this.enemyHealth = Math.max(0, this.enemyHealth - damage); this.combo++; this.score += damage * 12 + this.combo * 15
+          this.impact = 0.2; this.freeze = 0.055; this.rival = Phaser.Math.Clamp(this.rival + direction * 23, 90, 1190)
+          this.cameras.main.shake(80, special ? 0.009 : 0.003); sound.play('hit')
+        } else this.combo = 0
+      }
+    }
+    this.aiTimer -= dt
+    const gap = Math.abs(this.rival - this.player)
+    if (this.phase === 0 && gap > 105) this.rival += Math.sign(this.player - this.rival) * 145 * dt
+    if (this.aiTimer <= 0) {
+      if (this.phase === 0) { this.phase = 1; this.aiTimer = 0.65 }
+      else if (this.phase === 1) {
+        this.phase = 2; this.aiTimer = 0.3
+        if (gap < 175 && this.dodge <= 0) {
+          this.health = Math.max(0, this.health - (block ? 2 : 12)); this.combo = 0
+          this.cameras.main.shake(110, block ? 0.002 : 0.006); sound.play('hit')
+        }
+      } else { this.phase = 0; this.aiTimer = 1.1 }
+    }
+    this.drawArena(block)
+    this.hud.setText(`ROOFTOP RIVAL  /  ${Math.max(0, Math.ceil(40 - this.elapsed))}s\n${this.score} PTS  ·  ${this.combo} HIT COMBO`)
+    this.status.setText(this.phase === 1 ? 'RIVAL WINDUP — BLOCK OR DODGE' : this.phase === 2 ? 'COUNTER NOW' : gap > 175 ? 'CLOSE THE DISTANCE' : 'FIND YOUR OPENING')
+    if (this.health <= 0 || this.enemyHealth <= 0 || this.elapsed >= 40) {
+      const won = this.enemyHealth <= 0 || (this.health > 0 && this.health > this.enemyHealth)
+      this.end({ mode: 'fight', score: this.score + (won ? 500 : 0), won, detail: won ? 'Rooftop claimed. Rival defeated.' : 'Rival held the rooftop. Learn the windup and counter.' })
+    }
+  }
+  private drawArena(block: boolean) {
+    const ink = this.ink
+    ink.clear()
+    this.options.arena!.render(this.player,this.rival,this.attack,this.kick,block,this.dodge,this.phase,this.elapsed)
+    ink.fillStyle(0x111521).fillRect(40, 105, 400, 10).fillRect(840, 105, 400, 10)
+    ink.fillStyle(0xd7bc89).fillRect(40, 105, this.health * 4, 10)
+    ink.fillStyle(0xb84a63).fillRect(1240 - this.enemyHealth * 4, 105, this.enemyHealth * 4, 10)
+    if (this.impact > 0) {
+      ink.lineStyle(3, 0xf1d19c, this.impact * 5)
+      for (let index = 0; index < 9; index++) { const angle = index * Math.PI * 2 / 9; ink.lineBetween(this.rival + Math.cos(angle) * 25, 410 + Math.sin(angle) * 25, this.rival + Math.cos(angle) * 65, 410 + Math.sin(angle) * 65) }
+    }
+    ink.fillStyle(0x141523).fillRoundedRect(40, 640, 240, 22, 5)
+    ink.fillStyle(0x9a83c3).fillRoundedRect(40, 640, this.special * 2.4, 22, 5)
+  }
+}

@@ -1,0 +1,34 @@
+DRIP & DRIFT — Third-party art credits
+
+Concept Car
+Model and textures: Eric Chadwick, Darmstadt Graphics Group GmbH, 2024.
+Based on Unity Fan's public-domain Concept Car 004.
+License: Creative Commons Attribution 4.0 International.
+https://creativecommons.org/licenses/by/4.0/
+https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept
+Modifications: removed Khronos/3D Commerce emblem, plate and sidewall branding;
+game-specific paint and lighting. No endorsement is implied.
+
+Neon Photostudio / Shanghai Bund
+Source: Poly Haven. License: CC0 1.0 Universal.
+https://polyhaven.com/a/neon_photostudio
+https://polyhaven.com/a/shanghai_bund
+https://polyhaven.com/license
+https://creativecommons.org/publicdomain/zero/1.0/
+Lighting and photographic environment assets, stored locally for offline use.
+
+Rain Rig and Snow Rig © Blender Foundation | studio.blender.org
+https://studio.blender.org/characters/rain/v3/
+https://studio.blender.org/characters/snow/v4/
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+Adapted for GLB with reduced subdivision, simplified shaders, skin weights,
+game-specific colors and runtime posing. Original artists retain their rights.
+
+Additional CC0 Poly Haven assets
+https://polyhaven.com/a/asphalt_02
+https://polyhaven.com/a/marble_01
+https://polyhaven.com/a/modular_urban_apartments_facade
+https://polyhaven.com/a/street_lamp_01
+https://polyhaven.com/a/round_spectacles
+https://polyhaven.com/a/digital_wrist_watch
