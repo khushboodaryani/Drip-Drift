@@ -14,9 +14,10 @@ export const cars = [
   { name: 'Aurora RS', subtitle: 'Tomorrow, after dark.', price: 1000, speed: 99, acceleration: 88, handling: 85, color: paints[2] }
 ]
 export type Mode = 'race' | 'fight' | 'fashion'
-export type Result = { mode: Mode; score: number; won: boolean; detail: string }
-export type Look = { avatar: number; outfit: number; hair: number; skin: number; accessory: number; styling: number; shoes: number; jacket: boolean }
+export type Result = { mode: Mode; score: number; won: boolean; hits?: number; health?: number; knockout?: boolean; detail: string }
+export type Look = { denim?: number; avatar: number; outfit: number; hair: number; skin: number; accessory: number; styling: number; shoes: number; jacket: boolean }
 export type Save = {
+  rims?: number; missions?: string[]; favorite?: Look
   crowns?: number; version: 1; coins: number; xp: number; look: Look; car: number; paint: number;
   owned: string[]; records: Record<Mode, number>; rounds: number; wins: number; daily: string;
   settings: { sound: number; music: number; quality: 'high' | 'low'; fullscreen: boolean }
@@ -32,9 +33,11 @@ const integer = (value: unknown, max = 1e9): value is number => Number.isInteger
 export function validSave(value: unknown): value is Save {
   if (!value || typeof value !== 'object') return false
   const data = value as Save
+  if(data.favorite!==undefined && (!data.favorite || !validSave({...data,look:data.favorite,favorite:undefined}))) return false
+  if(data.missions!==undefined && (!Array.isArray(data.missions)||data.missions.length>contracts.length||!data.missions.every(id=>contracts.some(c=>c.name===id)))) return false
   return data.version === 1 && integer(data.coins) && integer(data.xp) && integer(data.rounds) && integer(data.wins)
     && integer(data.car, 2) && integer(data.crowns ?? 0) && integer(data.paint, data.crowns ? 5 : 4) && !!data.look
-    && integer(data.look.avatar, 1) && integer(data.look.outfit, 3) && integer(data.look.hair, 3)
+    && integer(data.rims??0,2) && integer(data.look.denim??0,2) && integer(data.look.avatar, 1) && integer(data.look.outfit, 3) && integer(data.look.hair, 3)
     && integer(data.look.skin, 3) && integer(data.look.accessory, 3) && integer(data.look.styling, 2)
     && integer(data.look.shoes, 2) && typeof data.look.jacket === 'boolean'
     && Array.isArray(data.owned) && data.owned.length <= 32 && data.owned.every(item => /^(outfit:[0-3]|hair:[0-3]|car:[0-2]|accessory:[1-3])$/.test(item))
@@ -76,4 +79,20 @@ export function reward(save: Save, result: Result, showdown = false, today = loc
 export function purchase(save: Save, key: string, price: number): Save {
   if (save.owned.includes(key) || save.coins < price || price < 0) return save
   return { ...save, coins: save.coins - price, owned: [...save.owned, key] }
+}
+
+export const contracts: {name:string; goal:string; mode:Mode; test:(r:Result,crown:boolean)=>boolean}[] = [
+  {name:'Perfect Escape',goal:'Finish a race with all three lives',mode:'race',test:r=>r.hits===0},
+  {name:'Dressed to Impress',goal:'Earn at least 90 style points',mode:'fashion',test:r=>r.score>=90},
+  {name:'Midnight Rival',goal:'Knock out your rival before time runs out',mode:'fight',test:r=>!!r.knockout},
+  {name:'Untouchable',goal:'Win with at least 90 health',mode:'fight',test:r=>(r.health??0)>=90},
+  {name:'The Comeback',goal:'Win with 24 health or less',mode:'fight',test:r=>(r.health??100)<=24},
+  {name:'Triple Threat',goal:'Win all three Midnight Crown stages',mode:'fight',test:(_,crown)=>crown}
+]
+
+export function settle(save:Save,result:Result,crown:boolean) {
+  const earned=reward(save,result,crown)
+  const completed=contracts.filter(c=>result.won && c.mode===result.mode && !save.missions?.includes(c.name) && c.test(result,crown)).map(c=>c.name)
+  const bonus=completed.length*75
+  return {...earned,completed,coins:earned.coins+bonus,save:{...earned.save,coins:earned.save.coins+bonus,missions:[...(save.missions??[]),...completed]}}
 }

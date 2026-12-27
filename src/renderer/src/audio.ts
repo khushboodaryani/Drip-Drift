@@ -28,6 +28,7 @@ class SoundEffects {
     this.motor.tone.stop(this.context.currentTime+.12)
     this.motor = undefined
   }
+  step() { this.noise(185,.055) }
   noise(frequency:number,duration:number) {
     if (!this.volume) return
     this.context ??= new AudioContext()
