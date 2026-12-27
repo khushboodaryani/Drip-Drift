@@ -74,6 +74,16 @@ export default function GameCanvas({ mode, save, finish, leave, challenger }: { 
     {mode==='fight' && !loading && <div className="duel-icons"><Portrait avatar={save.look.avatar} expression={2}/><Portrait avatar={1-save.look.avatar} expression={2}/></div>}
     {loading && !paused && <div className="asset-status" role="status">Loading {mode === "race" ? "Night Run" : "Rooftop Rival"}…</div>}
     <button className="game-pause" onClick={pause}>Ⅱ Pause</button>
+    {!loading && !paused && !error && <div className="touch-pad">
+      {Object.entries({KeyA:'◀',KeyD:'▶',...(mode==='fight'?
+        {KeyJ:'Punch',KeyK:'Kick',KeyL:'Guard',ShiftLeft:'Dodge',Space:'Special'}:
+        {KeyS:'Brake',KeyW:'Gas',Space:'Nitro'})}).map(([code,label])=>
+        <button key={code} onPointerDown={e=>{
+          e.preventDefault()
+          e.currentTarget.setPointerCapture(e.pointerId)
+          controls.key(code,true,performance.now())
+        }} onLostPointerCapture={()=>controls.key(code,false,performance.now())}>{label}</button>)}
+    </div>}
     <div className="game-help">{mode === 'race' ? 'A / D or ← / →  STEER     W  ACCELERATE     S  BRAKE     SPACE  NITRO' : 'A / D or ← / →  MOVE     J  PUNCH     K  KICK     L  BLOCK     SHIFT  DODGE     SPACE  SPECIAL'}</div>
     {error && <div className="overlay"><div className="modal"><h2>Engine unavailable</h2><p>{error}</p><button onClick={leave}>Return home</button></div></div>}
     {paused && <div className="overlay"><div className="modal"><p className="eyebrow">TAKE A BREATH</p><h2>On your time.</h2><p>Your round is paused. Returning home forfeits this round’s reward.</p><button className="primary" onClick={resume}>Resume round →</button><button className="text-button" onClick={leave}>Return to main menu</button></div></div>}

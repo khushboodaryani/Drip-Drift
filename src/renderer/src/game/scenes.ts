@@ -35,7 +35,7 @@ export class RaceScene extends ArcadeScene {
   private finishRace(won: boolean) {
     sound.stop()
     this.speed = 0
-    this.end({mode:'race',score:Math.floor(this.score),won,detail:
+    this.end({mode:'race',hits:this.hits,score:Math.floor(this.score),won,detail:
       Math.round(this.distance*500/3.6) + ' m · ' + this.tokens + ' tokens · ' + this.misses + ' near misses · ' + this.hits + ' collisions'})
   }
   private lastHit = -10
@@ -174,9 +174,11 @@ export class FightScene extends ArcadeScene {
   private dodgeCooldown = 0
   private attack = 0
   private kick = false
+  private pendingStrike: 'punch'|'kick'|'special'|null=null
   private combo = 0
   private score = 0
   private phase = 0
+  private exchanges = 0
   private aiTimer = 1.5
   private impact = 0
   private freeze = 0
@@ -191,48 +193,66 @@ export class FightScene extends ArcadeScene {
     this.special = Math.min(100, this.special + dt * 7)
     const input = this.options.controls
     const now = performance.now()
-    const block = input.down('block')
+    const block = this.attack<=0 && input.down('block')
     const direction = Math.sign(this.rival - this.player) || 1
     const movement = input.movement(now)
     this.player = Phaser.Math.Clamp(this.player + movement * dt * (block ? 90 : 260), 90, 1190)
-    if (this.dodgeCooldown <= 0 && input.take("dodge", now)) { this.dodge = 0.32; this.dodgeCooldown = 0.85; this.player = Phaser.Math.Clamp(this.player + (Math.sign(movement) || -direction) * 105, 90, 1190) }
+    if (this.attack<=0 && this.dodgeCooldown <= 0 && input.take("dodge", now)) { this.dodge = 0.32; this.dodgeCooldown = 0.85; this.player = Phaser.Math.Clamp(this.player + (Math.sign(movement) || -direction) * 105, 90, 1190) }
+    if (Math.abs(this.player-this.rival)<82) this.player=Phaser.Math.Clamp(this.rival-direction*82,90,1190)
     if (this.cooldown <= 0 && !block && this.dodge <= 0) {
       const action = input.take('attack', now)
       const special = action === 'space' && this.special >= 100
       const kick = action === 'kick'
       const punch = action === 'punch'
       if (special || kick || punch) {
-        this.attack = 0.22; this.kick = kick; this.cooldown = special ? 0.85 : kick ? 0.55 : 0.31
+        this.pendingStrike=special?'special':kick?'kick':'punch'
+        this.attack = 0.26; this.kick = kick; this.cooldown = special ? 0.85 : kick ? 0.55 : 0.31
         if (special) this.special = 0
+      }
+    }
+    if (this.pendingStrike && this.attack<=.18) {
+        const special=this.pendingStrike==='special'
+        const kick=this.pendingStrike==='kick'
+        this.pendingStrike=null
         const reach = special ? 230 : kick ? 175 : 130
-        if (Math.abs(this.player - this.rival) < reach) {
+        if (this.phase===3 && !special && Math.abs(this.player-this.rival)<reach) {
+          sound.noise(420,.09)
+          this.combo=0
+        } else if (this.phase!==4 && Math.abs(this.player - this.rival) < reach) {
           const damage = special ? 23 : kick ? 10 : 6
           this.enemyHealth = Math.max(0, this.enemyHealth - damage); this.combo++; this.score += damage * 12 + this.combo * 15
           this.impact = 0.2; this.freeze = 0.055; this.rival = Phaser.Math.Clamp(this.rival + direction * 23, 90, 1190)
           this.cameras.main.shake(80, special ? 0.009 : 0.003); sound.play('hit')
         } else this.combo = 0
-      }
     }
     this.aiTimer -= dt
     const gap = Math.abs(this.rival - this.player)
     if (this.phase === 0 && gap > 105) this.rival += Math.sign(this.player - this.rival) * 145 * dt
+    const hard=this.options.challenger===1
+    if (this.phase===4) this.rival=Phaser.Math.Clamp(this.rival+direction*330*dt,90,1190)
     if (this.aiTimer <= 0) {
-      if (this.phase === 0) { this.phase = 1; this.aiTimer = 0.65 }
+      if (this.phase === 0 && gap<=155) {
+        this.exchanges++
+        if(this.combo>=2 && this.exchanges%2===0){this.phase=3;this.aiTimer=.48}
+        else if(this.exchanges%4===0 && gap<135){this.phase=4;this.aiTimer=.25}
+        else {this.phase=1;this.aiTimer=hard?.49:.65}
+      } else if(this.phase===0) this.aiTimer=.08
+      else if(this.phase===3 || this.phase===4){this.phase=0;this.aiTimer=.17}
       else if (this.phase === 1) {
         this.phase = 2; this.aiTimer = 0.3
         if (gap < 175 && this.dodge <= 0) {
           this.health = Math.max(0, this.health - (block ? 2 : 12)); this.combo = 0
-          this.cameras.main.shake(110, block ? 0.002 : 0.006); sound.play('hit')
+          this.cameras.main.shake(110, block ? 0.002 : 0.006); if(block) sound.noise(420,.09); else sound.play('hit')
         }
-      } else { this.phase = 0; this.aiTimer = 1.1 }
+      } else { this.phase = 0; this.aiTimer = hard?.74:1.1 }
     }
     this.drawArena(block)
     const rival = this.options.challenger
     this.hud.setText(`${rival === undefined ? 'ROOFTOP RIVAL' : '03 / SHOWDOWN · ' + rivals[rival].name}  /  ${Math.max(0, Math.ceil(40 - this.elapsed))}s\n${this.score} PTS  ·  ${this.combo} HIT COMBO`)
-    this.status.setText(this.phase === 1 ? 'RIVAL WINDUP — BLOCK OR DODGE' : this.phase === 2 ? 'COUNTER NOW' : gap > 175 ? 'CLOSE THE DISTANCE' : 'FIND YOUR OPENING')
+    this.status.setText(this.phase===3?'GUARD · BREAK WITH SPACE':this.phase===4?'EVADING':this.phase === 1 ? 'RIVAL WINDUP — BLOCK OR DODGE' : this.phase === 2 ? 'COUNTER NOW' : gap > 175 ? 'CLOSE THE DISTANCE' : this.health<=24?'LOW HEALTH · WATCH THE WINDUP':'FIND YOUR OPENING')
     if (this.health <= 0 || this.enemyHealth <= 0 || this.elapsed >= 40) {
       const won = this.enemyHealth <= 0 || (this.health > 0 && this.health > this.enemyHealth)
-      this.end({ mode: 'fight', score: this.score + (won ? 500 : 0), won, detail: won ? 'Rooftop claimed. Rival defeated.' : 'Rival held the rooftop. Learn the windup and counter.' })
+      this.end({ mode: 'fight', health:this.health, knockout:this.enemyHealth===0, score: this.score + (won ? 500 : 0), won, detail: won ? 'Rooftop claimed. Rival defeated.' : 'Rival held the rooftop. Learn the windup and counter.' })
     }
   }
   private drawArena(block: boolean) {

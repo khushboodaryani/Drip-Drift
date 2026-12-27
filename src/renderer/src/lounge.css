@@ -65,3 +65,83 @@
 .atelier+.selection-panel{overflow-y:auto;min-height:0}
 @media(max-height:760px){.split-screen:has(.atelier){height:calc(100dvh - 75px)}.atelier+.selection-panel h2{font-size:28px}}
 @media(prefers-reduced-motion:reduce){.app .exposure div{animation:sweep 2s linear infinite alternate!important}}
+.exploring .penthouse{height:100dvh}
+.exploring .topbar{position:absolute;inset:0 0 auto;height:56px;background:#100c18a6;border:0;padding:0 3%}
+.exploring .topbar nav{display:none}
+.floor,.floor canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.floor canvas.walker{pointer-events:none;inset:auto;width:auto;translate:-50% -90%;z-index:1}
+.concierge,.directory,.photo-call,.photo-reaction{z-index:3}
+.concierge{gap:2vw;justify-content:space-between;padding:8px 3%;min-height:8%;flex-wrap:wrap}
+.concierge button{font-size:clamp(11px,1.2vw,16px);padding:10px}
+.directory{position:absolute;bottom:13%;left:3%;display:grid;grid-template-columns:repeat(2,1fr);background:#110d19ed;padding:12px}
+.directory button{padding:12px;color:#fbe4b7;text-align:left}
+.directory button:hover{background:#ffffff23}
+@media(max-width:700px){.concierge span{display:none}.directory button{padding:7px}.concierge{gap:0}.concierge button{padding:6px}}
+body{min-width:0}
+.topbar .travel-menu{position:relative;margin-right:auto}
+.travel-menu summary{list-style:none;cursor:pointer;color:#f3d495;font-size:14px;padding:12px}
+.topbar .travel-menu nav{position:absolute;display:grid;gap:0;height:auto;width:170px;top:100%;background:#17131ff7;border:1px solid #dfbd7655}
+.topbar .travel-menu nav button{text-align:left;padding:14px;font-size:14px}
+.topbar .travel-menu nav button:hover{background:#fff1}
+.touch-pad{display:none}
+.atelier+.selection-panel .tabs{overflow:auto;gap:clamp(9px,1.5vw,23px)}
+.atelier+.selection-panel .rack{display:flex;overflow:auto;scroll-snap-type:x mandatory;gap:10px}
+.rack .shop-item{flex:0 0 44%;scroll-snap-align:start;background:#1a1825}
+.rack .collection-sample{height:clamp(110px,26vh,260px)}
+.rack .collection-sample .illustration{height:100%}
+@media(pointer:coarse),(max-width:900px){
+ .touch-pad{display:flex;gap:5px;position:absolute;bottom:2%;inset-inline:2%;z-index:21;pointer-events:none}
+ .touch-pad button{touch-action:none;user-select:none;pointer-events:auto;background:#14101add;color:#ffdf9f;min-width:42px;min-height:44px;border:1px solid #dbbb85aa;border-radius:10px;font-size:12px}
+ .touch-pad button:active{background:#a34e43}
+ .touch-pad button:nth-child(2){margin-right:auto}
+ .game-help{display:none}
+ .app .garage-bottom{grid-template-columns:1fr;gap:12px}
+ .app .garage-car{width:100%;margin:0}
+ .topbar .wallet{gap:6px;font-size:11px}
+ .app .topbar{gap:4px}
+ .app .selection-panel{padding:15px}
+ .app .selection-panel h2{font-size:25px}
+ .app .tabs{overflow:auto}
+}
+@media(max-width:600px){
+ .app .wordmark-caption,.app .level,.app .studio-controls span{display:none}
+ .app .split-screen{display:block;height:auto;overflow:auto}
+ .app .split-screen .boutique-preview{height:52dvh;min-height:0}
+ .app .garage-actions{min-width:0}
+ .app .rack .shop-item{flex-basis:65%}
+ .app .travel-menu summary{padding:8px;font-size:12px}
+ .touch-pad button{padding:3px;font-size:10px;min-width:36px}
+ .app .settings-grid,.app .badge-grid,.app .character-selection{grid-template-columns:1fr}
+ .app .studio-controls{justify-content:flex-end}
+ .app .atelier .preview-caption h3{font-size:17px}
+ .app .preview-caption{padding:0}
+ .app .atelier .fashion-plate{inset:13% 0 24%}
+}
+.app .garage-car>.car-art{animation:none}
+.app .garage-car .studio-view{height:clamp(210px,calc(100dvh - 420px),390px);min-height:0}
+.app .garage{padding-block:18px}
+.app .garage-actions{gap:10px}
+.app .garage-bottom{margin-top:10px}
+.app .boutique-preview>.character.studio-view{min-height:0}
+.app .atelier .studio-controls{bottom:20%}
+@media(max-height:660px){
+ .app .garage .section-heading h2{font-size:28px}
+ .app .garage-selector button{padding:6px}
+ .app .garage-actions .primary{padding:9px}
+ .app .garage-actions{gap:6px}
+ .app .garage .section-heading p:last-child{visibility:hidden;margin:0}
+}
+.app .boutique-preview>.character.studio-view{height:83%;max-height:none}
+.app .atelier .studio-controls{bottom:2%}
+.app .atelier .preview-caption{height:16%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;gap:4px}
+.app .atelier .preview-caption>*{margin:0}
+.app .atelier .preview-caption h3{font-size:clamp(16px,3vh,28px)}
+.app .atelier .preview-caption button{padding:4px;font-size:11px}
+.app .atelier .preview-caption span{font-size:9px}
+@media(max-width:700px){
+ .app .character-selection{display:grid;grid-template-columns:1fr}
+ .app .character-option{width:100%}
+ .app .character-option>.studio-view{width:46%;height:230px}
+ .app .atelier .preview-caption h3{display:none}
+ .app .atelier .preview-caption{gap:0}
+}
