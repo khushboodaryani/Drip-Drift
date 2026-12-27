@@ -37,6 +37,18 @@ export type ModelInstance = {
   dispose(): void
 }
 
+// Small repeating twill height field shared across all fabric materials.
+const cloth = new THREE.DataTexture(Uint8Array.from({length:64},(_,i)=>{
+  const x=i%8, y=i>>3
+  return Math.round(128+74*Math.sin((x+y)*Math.PI/2)+40*Math.cos((x-y)*Math.PI))
+}),8,8,THREE.RedFormat)
+cloth.wrapS=cloth.wrapT=THREE.RepeatWrapping
+cloth.repeat.set(86,86)
+cloth.generateMipmaps=true
+cloth.magFilter=THREE.LinearFilter
+cloth.minFilter=THREE.LinearMipmapLinearFilter
+cloth.needsUpdate=true
+
 export function instantiate(asset: GLTF, height?: number): ModelInstance {
   const source = clone(asset.scene)
   const materials: THREE.MeshStandardMaterial[] = []
@@ -68,6 +80,14 @@ export function instantiate(asset: GLTF, height?: number): ModelInstance {
   const rig = source.getObjectByName('RIG-Snow') || source.getObjectByName('RIG-rain')
   if (rig) {
     const rain = rig.name === 'RIG-rain'
+    // Snow exports the finger roots alongside the arm. Parent them to the
+    // moving wrist before lowering the shoulders from the authored T pose.
+    if (!rain) for (const side of ['L','R']) {
+      const wrist = rig.getObjectByName('DEF-Wrist'+side)!
+      for (const bone of [...rig.children]) {
+        if (bone.name.startsWith('DEF-Finger_') && bone.name.endsWith(side)) wrist.attach(bone)
+      }
+    }
     const head = new THREE.Group()
     head.name = 'Portrait'
     head.position.y = rain ? 1.32 : 1.44
@@ -84,6 +104,13 @@ export function instantiate(asset: GLTF, height?: number): ModelInstance {
         if (!(bone instanceof THREE.Bone)) continue
         if (side*bone.position.x > Math.abs(arm.position.x)-.012 && Math.abs(bone.position.y-arm.position.y)<.145 && !/Shoulder|Hair|Scarf|Ear/.test(bone.name)) arm.attach(bone)
       }
+      if(side>0){
+        const mount = new THREE.Group()
+        mount.name = 'WatchMount'
+        mount.position.set(rain?.506:.68,rain?1.23:1.35,.05)
+        rig.add(mount)
+        rig.getObjectByName(rain?'DEF-HandL':'DEF-WristL')!.attach(mount)
+      }
       arm.rotation.z = -side*(rain ? 1.28 : 1.32)
       arm.rotation.x = -.11
     }
@@ -91,6 +118,21 @@ export function instantiate(asset: GLTF, height?: number): ModelInstance {
       if (part instanceof THREE.SkinnedMesh) {
         part.frustumCulled = false
         part.material.vertexColors = false
+        const surface = part.material as THREE.MeshStandardMaterial
+        if(surface.map) surface.map.anisotropy=4
+        if(/skin|body/.test(surface.name)) surface.roughness=.58
+        if(/hair/.test(surface.name)) surface.roughness=.37
+        if(/\.eyes|eye_?dot/.test(surface.name)) {
+          surface.roughness=.16
+          surface.envMapIntensity=1.4
+        }
+        if(/shirt|\.top|jeans|pants|scarf/.test(surface.name)){
+          surface.roughness=.84
+          if(part.geometry.attributes.uv) {
+            surface.bumpMap=cloth
+            surface.bumpScale=.0006
+          }
+        }
       }
     })
   }
@@ -106,8 +148,9 @@ export function instantiate(asset: GLTF, height?: number): ModelInstance {
   } }
 }
 
-export function paintVehicle(model: ModelInstance, color: string, variant: number) {
+export function paintVehicle(model: ModelInstance, color: string, variant: number, rims=0) {
   for (const material of model.materials) {
+    if (/^Rim/.test(material.name)) material.color.set(['#d7dce0','#343442','#deae58'][rims])
     if (/^Paint 1/.test(material.name)) {
       material.color.set(color)
       material.metalness = variant === 2 ? 0.65 : 0.9
@@ -123,6 +166,7 @@ export function dressCharacter(model: ModelInstance, look: Look) {
   const outfit = outfits[look.outfit]
   for (const material of model.materials) {
     const label = material.name
+    if (/jeans|pants/.test(label)) material.color.set(['#ffffff','#423947','#b67493'][look.denim??0])
     if (/shirt|\.top/.test(label)) material.color.set(look.jacket ? outfit.color : outfit.accent)
     if (/scarf|laces|metal/.test(label)) material.color.set(outfit.accent)
     if (/skin|body/.test(label)) material.color.set(['#ffddc6','#ffffff','#c6937d','#885e52'][look.skin])
@@ -141,9 +185,8 @@ export function dressCharacter(model: ModelInstance, look: Look) {
       const item = asset.scene.clone()
       item.name = file
       item.scale.setScalar(frames ? 1.4 : 1.12)
-      item.position.set(...(frames ? [0,rain?1.473:1.62,.157] : [rain?.506:.68,rain?1.23:1.35,.05]) as [number,number,number])
-      rig.add(item)
-      rig.getObjectByName(frames?'Portrait':'LeftSleeve')!.attach(item)
+      if(frames) item.position.set(0,rain?.153:.18,.157)
+      rig.getObjectByName(frames?'Portrait':'WatchMount')!.add(item)
     }).catch(error => console.error('Accessory unavailable',error))
   }
   model.source.traverse(node=>{

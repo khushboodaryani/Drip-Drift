@@ -95,7 +95,7 @@ export async function road(save: Save) {
   let lastTime = 0
   let yaw = 0
   let roll = 0
-  paintVehicle(driver, paints[save.paint],save.car)
+  paintVehicle(driver, paints[save.paint],save.car,save.rims)
   scene.add(driver.root)
   const traffic = new Map<number,ReturnType<typeof instantiate>[]>()
   const overlay = document.createElement('canvas')

@@ -1,3 +1,4 @@
+import { motion, strikeExtension } from './motion'
 import { Mood, express } from './emotion'
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
@@ -7,13 +8,13 @@ import type { Look } from '../../../shared/model'
 import './presentation.css'
 
 export const GraphicsQuality = createContext<'high' | 'low'>('high')
-type Props = { kind: 'car' | 'character' | 'hero'; look?: Look; color?: string; variant?: number; className?: string; interactive?: boolean }
+type Props = { kind: 'car' | 'character' | 'hero'; look?: Look; color?: string; variant?: number; rims?:number; className?: string; interactive?: boolean; beauty?:boolean }
 
-export default function Studio({ kind, look, color = '#b52f45', variant = 0, className = '', interactive = false }: Props) {
+export default function Studio({ kind, look, color = '#b52f45', variant = 0, rims=0, className = '', interactive = false, beauty=false }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const active = useRef<ModelInstance[]>([])
-  const props = useRef({ look, color, variant })
-  props.current = { look, color, variant }
+  const props = useRef({ look, color, variant, rims })
+  props.current = { look, color, variant, rims }
   const feeling = useContext(Mood)
   const mood = useRef(feeling)
   mood.current = feeling
@@ -21,7 +22,12 @@ export default function Studio({ kind, look, color = '#b52f45', variant = 0, cla
   const [status, setStatus] = useState('Loading authored 3D assets…')
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
-  const [closeup, setCloseup] = useState(false)
+  const [closeup, setCloseup] = useState(beauty)
+  useEffect(()=>setCloseup(beauty),[beauty])
+  const inspect=useRef<(side:number)=>void>(()=>{})
+  const [stance,setStance]=useState(false)
+  const training=useRef(false)
+  training.current=stance && !closeup
   const cameraMode = useRef(false)
   cameraMode.current = closeup
   useEffect(() => {
@@ -30,7 +36,7 @@ export default function Studio({ kind, look, color = '#b52f45', variant = 0, cla
     let controls: OrbitControls | undefined
     let observer: ResizeObserver | undefined
     let environment: THREE.WebGLRenderTarget | undefined
-    let floor: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial> | undefined
+    let floor: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial | THREE.ShadowMaterial> | undefined
     const ownedTextures: THREE.Texture[] = []
     const instances: ModelInstance[] = []
     setStatus('Loading authored 3D assets…')
@@ -45,7 +51,7 @@ export default function Studio({ kind, look, color = '#b52f45', variant = 0, cla
       ownedTextures.push(floorColor, floorNormal)
       if (disposed || !host.current) { ownedTextures.forEach(texture => texture.dispose()); return }
       renderer = new THREE.WebGLRenderer({ antialias: quality === 'high', alpha: true, powerPreference: quality === 'high' ? 'high-performance' : 'low-power' })
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, quality === 'high' ? 1.5 : 1))
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, quality === 'high' ? 2 : 1))
       renderer.toneMapping = THREE.ACESFilmicToneMapping
       renderer.toneMappingExposure = 0.87
       renderer.shadowMap.enabled = true
@@ -65,6 +71,12 @@ export default function Studio({ kind, look, color = '#b52f45', variant = 0, cla
       camera.lookAt(target)
       controls = new OrbitControls(camera, renderer.domElement)
       controls.target.copy(target)
+      inspect.current=(side)=>{
+        if(!controls)return
+        controls.autoRotate=false
+        camera.position.set(.01,1.52,side*7)
+        controls.update()
+      }
       controls.enabled = interactive
       controls.enablePan = false
       controls.enableDamping = true
@@ -97,6 +109,10 @@ export default function Studio({ kind, look, color = '#b52f45', variant = 0, cla
       floor.rotation.x = -Math.PI / 2
       floor.position.y = -0.015
       floor.receiveShadow = true
+      if(kind==='car'){
+        floor.material.dispose()
+        floor.material=new THREE.ShadowMaterial({opacity:.54})
+      }
       scene.add(floor)
       assets.forEach((asset, index) => {
         const vehicle = files[index] === 'concept-car.glb'
@@ -104,7 +120,7 @@ export default function Studio({ kind, look, color = '#b52f45', variant = 0, cla
         instance.root.userData.vehicle = vehicle
         instance.root.userData.avatar = files[index] === 'rain.glb' ? 1 : 0
         if (vehicle) {
-          paintVehicle(instance, props.current.color, props.current.variant)
+          paintVehicle(instance, props.current.color, props.current.variant,props.current.rims)
           instance.root.rotation.y = kind === 'hero' ? -1.12 : 0
           if (kind === 'hero') instance.root.position.set(0, 0, -2.8)
         } else {
@@ -129,9 +145,11 @@ export default function Studio({ kind, look, color = '#b52f45', variant = 0, cla
       observer.observe(host.current)
       resize()
       const runway = host.current.closest('.fashion-screen')
+      const walk=kind==="character"?motion(instances[0]):undefined
       let walkStart = 0
       let lastDraw = 0
       let previous = performance.now()
+      let zoomTime=0
       let previousCloseup = false
       renderer.setAnimationLoop(now => {
         const delta = Math.min((now - previous) / 1000, 0.05)
@@ -147,18 +165,30 @@ export default function Studio({ kind, look, color = '#b52f45', variant = 0, cla
           }
           const sway = Math.sin(now*.001 + instance.root.userData.avatar)
           instance.root.rotation.y = (kind === 'hero' ? .1 : -.1) + sway*.095
-          if (runway?.classList.contains('revealing')) {
+          if(training.current && walk){
+            const phase=now*.001%3
+            const jab=strikeExtension((phase-.65)*.65)
+            const kick=strikeExtension((phase-1.6)*.55)
+            walk(0,0,0,true,phase<.5||phase>2.35,jab,kick)
+            instance.root.rotation.y+=.55+.15*jab-.22*kick
+          } else if (runway?.classList.contains('revealing')) {
             walkStart ||= now
             const progress = Math.min(1,(now-walkStart)/1800)
-            instance.root.position.z = progress*.62
-            instance.root.rotation.y += progress*2*Math.PI
+            instance.root.position.z = -.9+Math.min(progress/.73,1)*1.12
+            walk?.(progress*16,Math.min(1,(1-progress)*5))
+            instance.root.rotation.y += .7*Math.sin(Math.max(0,progress-.73)*12)
+          } else if(walk) {
+            walk(0,0)
           }
-          express(instance,mood.current,now/1000)
+          express(instance,training.current?'Determined':mood.current,now/1000,training.current||!!runway)
         }
         if (cameraMode.current !== previousCloseup && kind === 'character') {
           previousCloseup = cameraMode.current
-          controls!.target.set(0, previousCloseup ? 1.63 : .89, 0)
-          camera.position.set(0.12, previousCloseup ? 1.65 : 1.35, previousCloseup ? 1.28 : 4.6)
+          zoomTime=now+550
+        }
+        if(now<zoomTime){
+          controls!.target.lerp(new THREE.Vector3(0,previousCloseup?1.63:.89,0),.31)
+          camera.position.lerp(new THREE.Vector3(.12,previousCloseup?1.65:1.35,previousCloseup?1.28:4.6),.31)
         }
         instances.forEach(instance => instance.mixer.update(delta))
         controls!.update(delta)
@@ -194,13 +224,13 @@ export default function Studio({ kind, look, color = '#b52f45', variant = 0, cla
   }, [kind, look?.avatar, quality, interactive, attempt])
   useEffect(() => {
     for (const model of active.current) {
-      if (model.root.userData.vehicle) paintVehicle(model, color, variant)
+      if (model.root.userData.vehicle) paintVehicle(model, color, variant, rims)
       else if (look) dressCharacter(model, { ...look, avatar: model.root.userData.avatar })
     }
-  }, [look, color, variant])
+  }, [look, color, variant, rims])
   return <div className={`studio-view studio-${kind} ${className}`} data-renderer="three" data-asset-state={failed ? 'error' : status ? 'loading' : 'ready'}>
     <div className="studio-canvas" ref={host}/>
     {status && <div className="asset-status" role="status"><span className={failed ? '' : 'asset-spinner'}/><span>{status}</span>{failed && interactive && <button onClick={() => setAttempt(value => value + 1)}>Retry loading</button>}</div>}
-    {!status && interactive && <div className="studio-controls"><span>DRAG TO ROTATE · SCROLL TO ZOOM</span>{kind === 'character' && <button onClick={() => setCloseup(value => !value)}>{closeup ? 'Full look' : 'Face detail'} ↗</button>}</div>}
+    {!status && interactive && <div className="studio-controls"><span>DRAG TO ROTATE · SCROLL TO ZOOM</span>{kind==='car' && <><button onClick={()=>inspect.current(1)}>Front</button><button onClick={()=>inspect.current(-1)}>Rear</button></>}{kind==='character' && !closeup && <button aria-pressed={stance} onClick={()=>setStance(v=>!v)}>{stance?'Relax':'Combat preview'}</button>}{kind === 'character' && <button onClick={() => setCloseup(value => !value)}>{closeup ? 'Full look' : 'Face detail'} ↗</button>}</div>}
   </div>
 }

@@ -1,3 +1,4 @@
+import { motion, strikeExtension } from './motion'
 import { rivals } from '../../../shared/crown'
 import { express } from './emotion'
 import * as THREE from 'three'
@@ -11,7 +12,8 @@ export async function arena(save: Save, challenger = 0) {
   ])
   const high = save.settings.quality === 'high'
   const renderer = new THREE.WebGLRenderer({antialias:high})
-  renderer.setSize(high?1280:960,high?720:540,false)
+  const width=high?Math.min(1920,Math.max(1280,window.innerWidth*window.devicePixelRatio)):960
+  renderer.setSize(width,Math.round(width*9/16),false)
   renderer.shadowMap.enabled = high
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   const scene = new THREE.Scene()
@@ -39,17 +41,24 @@ export async function arena(save: Save, challenger = 0) {
     const actor = instantiate(asset,1.85)
     dressCharacter(actor,index?{...save.look,outfit:rivals[challenger].outfit,accessory:0,hair:challenger+1,jacket:true}:save.look)
     scene.add(actor.root)
-    const left = actor.source.getObjectByName('LeftSleeve')!
-    const right = actor.source.getObjectByName('RightSleeve')!
-    const leg = actor.source.getObjectByName('DEF-Thigh_1L') || actor.source.getObjectByName('DEF-Thigh1L')
-    return {actor,left,right,leg,rest:leg?.quaternion.clone()}
+    return {actor,pose:motion(actor),lastX:index?870:400,stride:0,weight:0}
   })
+  let previousTime=0,phaseTime=0,lastPhase=0
   const previousHealth = [100,100]
   const hurtUntil = [0,0]
   return {canvas:renderer.domElement,
     render(player:number,rival:number,attack:number,kick:boolean,block:boolean,dodge:number,phase:number,time:number,health:number,enemyHealth:number){
       const facing = Math.sign(rival-player)||1
-      fighters.forEach(({actor,left,right,leg,rest},index)=>{
+      const dt=Math.min(.05,time-previousTime)
+      previousTime=time
+      if(lastPhase!==phase){phaseTime=time;lastPhase=phase}
+      fighters.forEach((fighter,index)=>{
+        const {actor,pose}=fighter
+        const x=index?rival:player
+        const distance=Math.abs(x-fighter.lastX)
+        fighter.lastX=x
+        fighter.weight=THREE.MathUtils.damp(fighter.weight,distance>0?1:0,14,dt)
+        fighter.stride+=distance*.031
         const current = index ? enemyHealth : health
         if (current < previousHealth[index]) hurtUntil[index] = time+.23
         previousHealth[index] = current
@@ -59,16 +68,15 @@ export async function arena(save: Save, challenger = 0) {
         express(actor,mood,time,true)
         const direction = index?-facing:facing
         actor.root.position.x = ((index?rival:player)-640)/160
-        actor.root.rotation.y = direction*1.15
-        actor.root.rotation.x = hurt ? -.19 : !index && dodge>0 ? .36 : .035*Math.sin(time*6)
-        const strike = index ? Number(phase===2) : Math.sin(Math.PI*Math.max(0,attack)/.22)
-        const guard = index ? phase===1 : block
-        left.rotation.x = guard ? -2.18 : -.75-(kick&&!index?0:strike)
-        right.rotation.x = guard ? -2.2 : -.91
-        if (leg && rest) {
-          leg.quaternion.copy(rest)
-          if (!index && kick) leg.rotateOnWorldAxis(new THREE.Vector3(1,0,0),-1.5*strike)
-        }
+        actor.root.rotation.y = direction*1.23
+        const strike=index ? phase===2?strikeExtension(time-phaseTime+.08):0 : strikeExtension(.26-attack)
+        const guard=index?phase===3:block && attack<=0
+        const evasive=index?phase===4:dodge>0
+        const lean=hurt?-.24:evasive?.39:index&&phase===1?-.14:.06+strike*.16
+        actor.root.rotation.order='YXZ'
+        actor.root.rotation.x=lean
+        actor.root.position.y=-.045-(evasive?.12:0)
+        pose(fighter.stride,fighter.weight,0,true,guard,index||!kick?strike:0,!index&&kick?strike:0)
       })
       warning.position.set((rival-640)/160,1.45,.65)
       warning.intensity = phase===1?4:0
