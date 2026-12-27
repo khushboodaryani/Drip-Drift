@@ -1,5 +1,7 @@
 # Artwork and audio manifest
 
+The playable room uses the existing penthouse plate and the same local Snow and Rain meshes used for fittings and fights. The Phaser surface uses a 1280 × 720 coordinate system. The transparent character buffer is 440 × 880 on high and 260 × 520 on low. Motion comes from joint transforms in `three/motion.ts`, with no additional sprite frames or new third-party assets. Denim and wheel finishes modify existing materials. The illustration sheets remain catalog and portrait art. No soundtrack is bundled.
+
 The renderer loads local art from `src/renderer/public/assets`. Redistribution credits and license links ship in `CREDITS.txt`.
 
 | Asset | Implementation | Status / provenance |

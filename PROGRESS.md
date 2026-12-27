@@ -1,5 +1,26 @@
 # Development progress
 
+## Playable penthouse update
+
+The production build and 17 unit tests passed. Electron smoke tests exercised walking to the rooftop, guard input, garage controls, Photo Call, both avatar fittings, race entry and both rivals through runway and race pause/resume. These checks did not play a full competition to the crown. Four room visits in `tests/room-smoke.mjs` produced two active canvases each and zero after exit. Post-collection JavaScript heap measured 9.8, 11.5, 12.1 and 12.6 MiB. Investigate retention over a longer session before declaring memory stable. GPU memory was not measured.
+
+Git checkpoint 53d677a preserves the previous presentation. This pass keeps Electron, the React inventory and settings, the Phaser race and the Three.js renderers.
+
+| Phase | Implemented | Still open |
+|---|---|---|
+| Audit | Found a static lounge, competing portrait and rig views, disconnected limb bones and a header that overflowed narrow screens | Full device matrix |
+| Runtime | Added a Phaser room with keyboard, pointer input and cleanup on exit | One persistent Phaser game across all scenes |
+| Character | Shared joint controller for Snow and Rain with walking, turning, sitting, guard and strikes | Foot locking, authored clips, richer face and hand animation |
+| Lounge | Perspective movement within a bounded floor strip, ring destinations, E interactions, room map, footstep sounds and nearby actions | Independent furniture layers, true seating alignment, foreground occlusion |
+| Wardrobe | Live fitting by default, denim colors, saved favorite, beauty camera and outfit rack | Layered dresses, independent cosmetics and new hairstyles |
+| Rooftop | Guard, retreat, windup, recovery, counter cues, low health warning and touch controls | More opponent tactics and finishing animations |
+| Garage | Front and rear inspection, wheel finishes carried into races | Walkable showroom, distinct car bodies |
+| Progression | Six one-time contracts, runway steps and persistent rewards | Timed posing and more mission variants |
+| Sound | Added movement and guard effects | Music files unavailable locally, environmental mixes pending |
+| Performance | Optional low-quality room, capped frame deltas and resource cleanup | Sustained memory, frame pacing and physical mobile tests |
+
+The floor is interactive with WASD, arrow keys or a tap. Hold Shift to run. Tap a ring to walk and use the station, or press E when nearby. Room map lists destinations. Use the D/D mark to return home. Travel opens shortcuts outside the lounge.
+
 ## Three.js migration
 
 The lounge, wardrobe, selection, runway, garage, race and rooftop share local GLB assets. Phaser owns the gameplay simulation and HUD. The renderer reads positions, timers and input states without changing save fields or rewards.
