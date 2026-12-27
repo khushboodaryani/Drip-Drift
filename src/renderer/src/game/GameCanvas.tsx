@@ -1,8 +1,10 @@
+import { Portrait } from '../Lounge'
+import { sound } from '../audio'
 import { useEffect, useRef, useState } from 'react'
 import { Controls } from './controls'
 import type { Mode, Result, Save } from '../../../shared/model'
 
-export default function GameCanvas({ mode, save, finish, leave }: { mode: Exclude<Mode, 'fashion'>; save: Save; finish(result: Result): void; leave(): void }) {
+export default function GameCanvas({ mode, save, finish, leave, challenger }: { mode: Exclude<Mode, 'fashion'>; save: Save; finish(result: Result): void; challenger?: number; leave(): void }) {
   const host = useRef<HTMLDivElement>(null)
   const game = useRef<import('phaser').Game | null>(null)
   const [paused, setPaused] = useState(false)
@@ -11,6 +13,7 @@ export default function GameCanvas({ mode, save, finish, leave }: { mode: Exclud
   const stopped = useRef(false)
   const [loading, setLoading] = useState(true)
   function pause() {
+    sound.stop()
     controls.reset()
     stopped.current = true
     game.current?.scene.pause(mode)
@@ -50,12 +53,12 @@ export default function GameCanvas({ mode, save, finish, leave }: { mode: Exclud
           host.current.before(layer)
         }
       } else {
-        arena = await (await import('../three/Arena')).arena(save)
+        arena = await (await import('../three/Arena')).arena(save, challenger)
         if (disposed || !host.current) return arena.dispose()
         arena.canvas.className = 'race-layer'
         host.current.before(arena.canvas)
       }
-      const options = { save, finish, controls, road, arena, ready() { if (!disposed) { setLoading(false); if (stopped.current) pause() } } }
+      const options = { challenger, save, finish, controls, road, arena, ready() { if (!disposed) { setLoading(false); if (stopped.current) pause() } } }
       game.current = new Phaser.Game({ type: Phaser.CANVAS, transparent: true, input: { keyboard: false }, parent: host.current, width: 1280, height: 720,
         backgroundColor: '#11131e', scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
         render: { antialias: save.settings.quality === 'high' }, audio: { noAudio: true },
@@ -65,9 +68,10 @@ export default function GameCanvas({ mode, save, finish, leave }: { mode: Exclud
     window.addEventListener('blur', pause)
     const visibility = () => { if (document.hidden) pause() }
     document.addEventListener('visibilitychange', visibility)
-    return () => { disposed = true; window.removeEventListener('keydown', keyboard); window.removeEventListener('keyup', keyboard); controls.reset(); arena?.dispose(); road?.dispose(); game.current?.destroy(true); game.current = null; window.removeEventListener('blur', pause); document.removeEventListener('visibilitychange', visibility) }
+    return () => { disposed = true; sound.stop(); window.removeEventListener('keydown', keyboard); window.removeEventListener('keyup', keyboard); controls.reset(); arena?.dispose(); road?.dispose(); game.current?.destroy(true); game.current = null; window.removeEventListener('blur', pause); document.removeEventListener('visibilitychange', visibility) }
   }, [])
   return <div className="game-wrap"><div ref={host} className="game-host" tabIndex={-1}/>
+    {mode==='fight' && !loading && <div className="duel-icons"><Portrait avatar={save.look.avatar} expression={2}/><Portrait avatar={1-save.look.avatar} expression={2}/></div>}
     {loading && !paused && <div className="asset-status" role="status">Loading {mode === "race" ? "Night Run" : "Rooftop Rival"}…</div>}
     <button className="game-pause" onClick={pause}>Ⅱ Pause</button>
     <div className="game-help">{mode === 'race' ? 'A / D or ← / →  STEER     W  ACCELERATE     S  BRAKE     SPACE  NITRO' : 'A / D or ← / →  MOVE     J  PUNCH     K  KICK     L  BLOCK     SHIFT  DODGE     SPACE  SPECIAL'}</div>

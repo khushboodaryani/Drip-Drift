@@ -6,7 +6,7 @@ export const outfits = [
 ]
 export const hairstyles = ['Sculpted', 'Swept back', 'Soft waves', 'High rise']
 export const skins = ['#c68c69', '#e6b99b', '#8c5944', '#583b32']
-export const paints = ['#b52f45', '#202735', '#e1ddd2', '#6e548f', '#234f54']
+export const paints = ['#b52f45', '#202735', '#e1ddd2', '#6e548f', '#234f54', '#e8b960']
 export const themes = ['Luxury Night', 'Street Style', 'Red Carpet', 'Racing Icon', 'Midnight Rebel']
 export const cars = [
   { name: 'Crimson GT', subtitle: 'A beautiful kind of danger.', price: 0, speed: 88, acceleration: 96, handling: 82, color: paints[0] },
@@ -17,7 +17,7 @@ export type Mode = 'race' | 'fight' | 'fashion'
 export type Result = { mode: Mode; score: number; won: boolean; detail: string }
 export type Look = { avatar: number; outfit: number; hair: number; skin: number; accessory: number; styling: number; shoes: number; jacket: boolean }
 export type Save = {
-  version: 1; coins: number; xp: number; look: Look; car: number; paint: number;
+  crowns?: number; version: 1; coins: number; xp: number; look: Look; car: number; paint: number;
   owned: string[]; records: Record<Mode, number>; rounds: number; wins: number; daily: string;
   settings: { sound: number; music: number; quality: 'high' | 'low'; fullscreen: boolean }
 }
@@ -33,7 +33,7 @@ export function validSave(value: unknown): value is Save {
   if (!value || typeof value !== 'object') return false
   const data = value as Save
   return data.version === 1 && integer(data.coins) && integer(data.xp) && integer(data.rounds) && integer(data.wins)
-    && integer(data.car, 2) && integer(data.paint, 4) && !!data.look
+    && integer(data.car, 2) && integer(data.crowns ?? 0) && integer(data.paint, data.crowns ? 5 : 4) && !!data.look
     && integer(data.look.avatar, 1) && integer(data.look.outfit, 3) && integer(data.look.hair, 3)
     && integer(data.look.skin, 3) && integer(data.look.accessory, 3) && integer(data.look.styling, 2)
     && integer(data.look.shoes, 2) && typeof data.look.jacket === 'boolean'
@@ -67,7 +67,7 @@ export function reward(save: Save, result: Result, showdown = false, today = loc
     coins, xp, dailyBonus,
     breakdown: { baseCoins, performanceCoins, winBonus, showdownBonus, dailyBonus },
     save: {
-      ...save, coins: save.coins + coins, xp: save.xp + xp, rounds: save.rounds + 1,
+      ...save, ...(showdown && result.mode === 'fight' && result.won ? { crowns: (save.crowns ?? 0) + 1 } : {}), coins: save.coins + coins, xp: save.xp + xp, rounds: save.rounds + 1,
       wins: save.wins + Number(result.won), daily: today,
       records: { ...save.records, [result.mode]: Math.max(save.records[result.mode], result.score) }
     }

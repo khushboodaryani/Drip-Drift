@@ -1,13 +1,15 @@
+import type { Emotion } from '../../../shared/crown'
 import * as THREE from 'three'
 import { paints, type Save } from '../../../shared/model'
 import { assetUrl, loadEnvironment, loadModel, instantiate, paintVehicle } from './assets'
 
-type Item = { lane: number; depth: number; coin: boolean; passed: boolean; color: number }
+type Item = { rival?:string; lane: number; depth: number; coin: boolean; passed: boolean; color: number }
 
 export async function road(save: Save) {
   const high = save.settings.quality === 'high'
-  const [car, city, facade, asphalt, normal] = await Promise.all([
+  const [car, city, facade, faces, asphalt, normal] = await Promise.all([
     loadModel('concept-car.glb'), loadEnvironment('city'), loadModel('modular_urban_apartments_facade/model.gltf'),
+    new THREE.ImageLoader().loadAsync(assetUrl('faces.png')),
     ...(['color', 'normal'] as const).map(channel => new THREE.TextureLoader().loadAsync(assetUrl('asphalt_02-' + channel + '.jpg')))
   ] as const)
   const renderer = new THREE.WebGLRenderer({ antialias: high })
@@ -100,12 +102,13 @@ export async function road(save: Save) {
   overlay.width = 1280
   overlay.height = 720
   const effects = overlay.getContext('2d')!
+  const tile = faces.width / 4
   const screen = (lane:number,height:number,depth:number) => {
     const point = new THREE.Vector3(lane,height,depth).project(camera)
     return [(point.x+1)*640,(1-point.y)*360]
   }
   return {canvas:renderer.domElement, overlay,
-    render(items:Item[], lateral:number, distance:number, speed:number, steering:number, boost:boolean, time:number, hit:number){
+    render(items:Item[], lateral:number, distance:number, speed:number, steering:number, boost:boolean, time:number, hit:number, mood:Emotion){
       const center = lateral*6
       driver.root.position.x = center
       const dt = Math.max(0.001, time - lastTime)
@@ -125,6 +128,31 @@ export async function road(save: Save) {
       glow.position.set(center,.55,2.5)
       glow.intensity = boost?32:0
       effects.clearRect(0,0,1280,720)
+      const column = mood === 'Confident' ? 0 : mood === 'Surprised' ? 1 : 2
+      {
+        const radius = mood === 'Surprised' ? 53 : 44
+        effects.save()
+        effects.beginPath()
+        effects.arc(87,200,radius,0,2*Math.PI)
+        effects.strokeStyle = mood === 'Confident' ? '#e8c08c' : '#ff658b'
+        effects.lineWidth = 5
+        effects.stroke()
+        effects.clip()
+        effects.drawImage(faces,column*tile,save.look.avatar*faces.height/2,tile,faces.height/2,87-radius,200-radius,radius*2,radius*2)
+        effects.restore()
+      }
+      if (mood === 'Nervous') {
+        for (let index=0;index<8;index++) {
+          const age = (time*1.5+index/8)%1
+          const [left,top] = screen(center+.72+age*.48,.85+age,1.8+age*2)
+          const size = 12+age*48
+          const plume = effects.createRadialGradient(left,top,0,left,top,size)
+          plume.addColorStop(0,'rgba(206,194,202,'+(.42*(1-age))+')')
+          plume.addColorStop(1,'transparent')
+          effects.fillStyle = plume
+          effects.fillRect(left-size,top-size,size*2,size*2)
+        }
+      }
       traffic.forEach(pool=>pool.forEach(vehicle=>vehicle.root.visible=false))
       for(const item of items){
         const depth = (item.depth-.83)*60
@@ -137,6 +165,13 @@ export async function road(save: Save) {
           effects.textAlign = 'center'
           effects.fillText('◈',left,top)
           continue
+        }
+        if (item.rival && !item.passed) {
+          const [left,top] = screen(item.lane*6,1.95,depth)
+          effects.fillStyle='#ffe7ac'
+          effects.textAlign='center'
+          effects.font='bold 17px Arial'
+          effects.fillText(item.rival.toUpperCase()+'  ▾',left,top)
         }
         const pool = traffic.get(item.color) || []
         let vehicle = pool.find(entry=>!entry.root.visible)
@@ -161,6 +196,7 @@ export async function road(save: Save) {
         effects.fillStyle=mist
         effects.fillRect(left-radius,top-radius,2*radius,2*radius)
       }
+      if(hit>.92) camera.position.x += Math.sin(time*140)*.09
       renderer.render(scene,camera)
     },
     dispose(){

@@ -42,7 +42,7 @@
 
 Set above a rain-washed midnight metropolis, **Drip & Drift** is a compact, luxury-styled indie arcade game where *Style, Speed, and Strength* share one roof and one economy.
 
-Step into the **After Hours** lounge, curate a signature look inside the private 3D atelier, tune the paintwork of your coupe in an interactive showroom, and take your presence straight to the streets and skyline. Run a high-speed **55-second Night Run** through glowing city traffic, read your rival's windup in a **40-second Rooftop Duel**, or chain all three disciplines together in the **Midnight Showdown** — *Runway → Night Run → Rooftop Rival* — for the championship bonus.
+Step into the **After Hours** lounge, curate a signature look inside the private 3D atelier, tune the paintwork of your coupe in an interactive showroom, and take your presence straight to the streets and skyline. Run a high-speed **55-second Night Run** through glowing city traffic, read your rival's windup in a **40-second Rooftop Duel**, or chain all three disciplines together in the **Midnight Crown** — *Runway → Night Run → Rooftop Rival* — for the championship bonus.
 
 - **No servers, no microtransactions, no clutter** — every coin, car, and cosmetic is earned in-game and saved locally on your machine.
 - **Equal protagonists, shared wardrobe** — choose between **Kai** and **Nova**, with identical competitive potential and full access to every outfit, car, and mode.
@@ -110,7 +110,7 @@ Step into the **After Hours** lounge, curate a signature look inside the private
 | **Night Run (Racing)** | 55-second perspective-street sprint using a Phaser simulation driven over a Three.js 3D boulevard with PBR asphalt, urban apartment facades, and neon lighting. Analog lateral steering, throttle, brake, nitro boost, token pickups, near-miss multipliers (up to 5x), and collision penalties (5+ hits loses race classification while still awarding participation coins). |
 | **Rooftop Rival (Combat)** | Up to 40-second duel against a telegraphed AI rival above a glowing city skyline. Includes movement, punch, kick, block, dodge roll with cooldown, hitstop freeze frames, screen shake, combo scoring, and a regenerating special meter. Higher remaining health wins on timeout (a tie counts as a loss). |
 | **Runway (Fashion)** | Deterministic, transparent judges' scorecard out of 100 across 5 rotating briefs. Match outfit tags, coordinate sneakers with outfit index (`mod 3`), toggle jacket rules (off for Red Carpet), and layer facial styling and accessories. Scoring 70+ wins the runway. |
-| **Midnight Showdown** | Three-stage flagship event chaining **Runway → Night Run → Rooftop Rival**. Participation qualifies you to advance; winning the final rooftop duel awards an extra **+250 coin** bonus. |
+| **Midnight Crown** | Three-stage flagship event chaining **Runway → Night Run → Rooftop Rival**. Choose Velvet or Blaze. Score at least 70, keep at least one of three lives through the race, then win the duel. Retry a failed stage in the same run. The Crown grants **250 extra coins**, **100 extra reputation XP**, a champion title and gold paint. Completed Crowns persist in your save. |
 | **Private Atelier & Garage** | Interactive Three.js orbit/zoom character and car showcases with close-up face view, try-before-you-buy previews, permanent unlocks, and five paint finishes. |
 | **Progression & Economy** | Start with **400 coins**. Earn 50–200 coins per standalone round, **+150** once per local calendar day, **+120 XP** on win (**+70 XP** on completion), and level up every **300 XP**. Six trackable achievements in *Your Legacy*. |
 | **Audio & Display Settings** | Synthesized Web Audio sound effects (UI clicks, coins, engine start, nitro, impacts, results), adjustable SFX volume, High/Low graphics quality toggle, fullscreen toggle, auto-pause on blur/visibility change, and `Esc` pause menu. |
@@ -397,7 +397,7 @@ Optional flags: `DRIP_TEST_CHARACTERS=1` (wardrobe checks) or `FIGHT_ONLY=1` (lo
 - [x] *The Lounge* navigation, *Your Legacy* achievements, settings panel, and auto-pause handling
 - [x] *Night Run* 55-second racing simulation over a 3D Three.js boulevard with PBR textures
 - [x] *Rooftop Rival* 40-second skyline duel with telegraphed AI, hitstop, dodge, block, and special
-- [x] *Runway* five-theme deterministic scoring system and *Midnight Showdown* three-stage event
+- [x] *Runway* five-theme deterministic scoring system and *Midnight Crown* three-stage event
 - [x] Interactive 3D *Private Atelier* wardrobe and *Garage* showroom using local GLB assets
 - [x] Offline economy, permanent unlocks, XP leveling, and local calendar daily bonus
 - [x] Unit tests (`tests/model.test.ts`, `tests/controls.test.ts`), production build pipeline, and smoke scripts

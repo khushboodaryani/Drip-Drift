@@ -1,5 +1,51 @@
 class SoundEffects {
   private context?: AudioContext
+  private motor?: { tone: OscillatorNode; gain: GainNode }
+  drive(speed: number, skid: boolean) {
+    if (!this.volume || !speed) return this.stop()
+    this.context ??= new AudioContext()
+    const context = this.context
+    if (!this.motor) {
+      const tone = context.createOscillator()
+      const gain = context.createGain()
+      tone.type = 'triangle'
+      gain.gain.value = 0
+      tone.connect(gain).connect(context.destination)
+      tone.start()
+      this.motor = {tone,gain}
+    }
+    this.motor.tone.frequency.setTargetAtTime(42 + speed*.28 + speed%65,context.currentTime,.055)
+    this.motor.gain.gain.setTargetAtTime(this.volume*.09,context.currentTime,.08)
+    if (skid && context.currentTime > this.nextSkid) {
+      this.noise(1550,.26)
+      this.nextSkid = context.currentTime + .42
+    }
+  }
+  private nextSkid = 0
+  stop() {
+    if (!this.motor || !this.context) return
+    this.motor.gain.gain.setTargetAtTime(0,this.context.currentTime,.025)
+    this.motor.tone.stop(this.context.currentTime+.12)
+    this.motor = undefined
+  }
+  noise(frequency:number,duration:number) {
+    if (!this.volume) return
+    this.context ??= new AudioContext()
+    const context = this.context
+    const buffer = context.createBuffer(1,Math.floor(context.sampleRate*duration),context.sampleRate)
+    const data = buffer.getChannelData(0)
+    for (let index=0;index<data.length;index++) data[index]=(Math.random()*2-1)*(1-index/data.length)**2
+    const source = context.createBufferSource()
+    source.buffer = buffer
+    const filter = context.createBiquadFilter()
+    filter.type = 'bandpass'
+    filter.frequency.value = frequency
+    filter.Q.value = frequency>1000 ? 10 : .7
+    const gain = context.createGain()
+    gain.gain.value = this.volume*.65
+    source.connect(filter).connect(gain).connect(context.destination)
+    source.start()
+  }
   volume = 0.5
   play(kind: 'click' | 'coin' | 'hit' | 'engine' | 'nitro' | 'win' | 'lose') {
     if (!this.volume) return

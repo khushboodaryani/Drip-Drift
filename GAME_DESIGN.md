@@ -9,7 +9,9 @@ A compact offline arcade game set above a fictional midnight metropolis. Two equ
 - A 55-second race: analog lateral steering, acceleration, braking, traffic, coins, near misses and rechargeable nitro.
 - A 40-second rooftop duel: readable windups, movement, punch, kick, block, dodge and a charged special.
 - Five deterministic fashion themes: outfit affinity, palette, accessories and styling contribute visible points.
-- A Midnight Showdown connects fashion → race → duel with a completion bonus.
+- The Midnight Crown connects fashion → race → duel. Each stage requires a win. A failed stage can be retried without repeating earlier victories during that run. Free play remains independent.
+- Velvet and Blaze carry their banter and signature colors into the rivalry. The portrait reacts to collisions and the last remaining life. The rooftop poses reflect exhaustion and attack windup.
+- Crown rewards include 250 bonus coins, 100 reputation XP, a champion title and an exclusive paint finish. The optional crown count is compatible with existing version 1 saves.
 - Coins buy permanent cosmetics and cars. XP determines level; records and achievements reward replay. No purchases or servers.
 
 ## Balance

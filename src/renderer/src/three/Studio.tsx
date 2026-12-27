@@ -1,3 +1,4 @@
+import { Mood, express } from './emotion'
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
@@ -13,6 +14,9 @@ export default function Studio({ kind, look, color = '#b52f45', variant = 0, cla
   const active = useRef<ModelInstance[]>([])
   const props = useRef({ look, color, variant })
   props.current = { look, color, variant }
+  const feeling = useContext(Mood)
+  const mood = useRef(feeling)
+  mood.current = feeling
   const quality = useContext(GraphicsQuality)
   const [status, setStatus] = useState('Loading authored 3D assets…')
   const [failed, setFailed] = useState(false)
@@ -68,7 +72,8 @@ export default function Studio({ kind, look, color = '#b52f45', variant = 0, cla
       controls.maxDistance = kind === 'car' ? 13 : 6
       controls.minPolarAngle = Math.PI * 0.25
       controls.maxPolarAngle = Math.PI * 0.51
-      controls.autoRotate = false
+      controls.autoRotate = kind === 'car' && !matchMedia('(prefers-reduced-motion: reduce)').matches
+      controls.addEventListener('start',()=>{ if(controls) controls.autoRotate=false })
       let dirty = true
       controls.addEventListener('change', () => { dirty = true })
       controls.autoRotateSpeed = 0.35
@@ -134,7 +139,12 @@ export default function Studio({ kind, look, color = '#b52f45', variant = 0, cla
         if (document.hidden || disposed) return
         if (!dirty && now - lastDraw < 1000 / (quality === 'high' ? 30 : 20)) return
         for (const instance of instances) {
-          if (instance.root.userData.vehicle) continue
+          if (instance.root.userData.vehicle) {
+            for (const material of instance.materials) {
+              if (material.name === 'Headlight') material.emissiveIntensity = 2.6 + .55*Math.sin(now*.002)
+            }
+            continue
+          }
           const sway = Math.sin(now*.001 + instance.root.userData.avatar)
           instance.root.rotation.y = (kind === 'hero' ? .1 : -.1) + sway*.095
           if (runway?.classList.contains('revealing')) {
@@ -143,8 +153,7 @@ export default function Studio({ kind, look, color = '#b52f45', variant = 0, cla
             instance.root.position.z = progress*.62
             instance.root.rotation.y += progress*2*Math.PI
           }
-          const arm = instance.source.getObjectByName('LeftSleeve')
-          if (arm) arm.rotation.x = -.11 + sway*.055
+          express(instance,mood.current,now/1000)
         }
         if (cameraMode.current !== previousCloseup && kind === 'character') {
           previousCloseup = cameraMode.current

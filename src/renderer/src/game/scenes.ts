@@ -1,9 +1,10 @@
+import { raceEmotion, rivals } from '../../../shared/crown'
 import { steer, type Controls } from './controls'
 import Phaser from 'phaser'
 import { cars, type Result, type Save } from '../../../shared/model'
 import { sound } from '../audio'
 
-export type GameOptions = { arena?: Awaited<ReturnType<typeof import('../three/Arena').arena>>; road?: Awaited<ReturnType<typeof import("../three/Road").road>>; save: Save; finish(result: Result): void; controls: Controls; ready(): void }
+export type GameOptions = { challenger?: number; arena?: Awaited<ReturnType<typeof import('../three/Arena').arena>>; road?: Awaited<ReturnType<typeof import("../three/Road").road>>; save: Save; finish(result: Result): void; controls: Controls; ready(): void }
 abstract class ArcadeScene extends Phaser.Scene {
   protected options: GameOptions
   protected ink!: Phaser.GameObjects.Graphics
@@ -19,7 +20,7 @@ abstract class ArcadeScene extends Phaser.Scene {
   protected end(result: Result) { if (!this.ended) { this.ended = true; this.options.finish(result) } }
 }
 
-type RoadItem = { lane: number; depth: number; coin: boolean; passed: boolean; color: number }
+type RoadItem = { rival?: string; lane: number; depth: number; coin: boolean; passed: boolean; color: number }
 export class RaceScene extends ArcadeScene {
   private lateral = 0
   private speed = 0
@@ -27,9 +28,20 @@ export class RaceScene extends ArcadeScene {
   private nitroReady = true
   private score = 0
   private combo = 1
+  private countdown = 2.4
+  private tokens = 0
+  private misses = 0
   private hits = 0
+  private finishRace(won: boolean) {
+    sound.stop()
+    this.speed = 0
+    this.end({mode:'race',score:Math.floor(this.score),won,detail:
+      Math.round(this.distance*500/3.6) + ' m · ' + this.tokens + ' tokens · ' + this.misses + ' near misses · ' + this.hits + ' collisions'})
+  }
+  private lastHit = -10
   private invincible = 0
   private spawn = 0
+  private nextRival = 6
   private distance = 0
   private steerSmooth = 0
   private callout = ''
@@ -50,6 +62,17 @@ export class RaceScene extends ArcadeScene {
   update(_time: number, delta: number) {
     if (this.ended) return
     const dt = Math.min(delta, 50) / 1000
+    if (this.countdown > 0) {
+      this.countdown -= dt
+      this.calloutText.setFontSize(48).setText(this.countdown <= 0 ? 'GO!' : String(Math.ceil(this.countdown/.8)))
+      this.options.road!.render([],0,0,0,0,false,0,0,'Confident')
+      if (this.countdown <= 0) {
+        this.calloutText.setFontSize(24)
+        this.flashCallout('GO!')
+        sound.play('engine')
+      }
+      return
+    }
     this.elapsed += dt
     const input = this.options.controls
     const accelerating = input.down('accelerate')
@@ -78,7 +101,10 @@ export class RaceScene extends ArcadeScene {
       const lanePool = coin ? (openLanes.length ? openLanes : [-1, 0, 1]) : (openLanes.length > 1 ? openLanes : openLanes.length === 1 && blocked.size < 2 ? openLanes : [])
       if (lanePool.length) {
         const lane = Phaser.Utils.Array.GetRandom(lanePool)
-        this.items.push({ lane, depth: 0.03, coin, passed: false, color: Phaser.Utils.Array.GetRandom([0x445a72, 0x91604b, 0x677265]) })
+        const opponent = !coin && this.elapsed>=this.nextRival ? rivals[this.options.challenger ?? Math.floor(this.elapsed/12)%2] : undefined
+        if (opponent) this.nextRival = this.elapsed + 12
+        const color = opponent ? (opponent.outfit === 3 ? 0x9959c9 : 0xe44631) : Phaser.Utils.Array.GetRandom([0x445a72, 0x91604b, 0x677265])
+        this.items.push({lane,depth:.03,coin,passed:false,color,rival:opponent?.name})
       }
       this.spawn = Math.max(0.4, 1 - this.elapsed / 100)
     }
@@ -88,20 +114,26 @@ export class RaceScene extends ArcadeScene {
         item.passed = true
         const gap = Math.abs(this.lateral - item.lane)
         if (item.coin && gap < 0.34) {
+          this.tokens++
           const bonus = 80 * this.combo
           this.score += bonus
           this.flashCallout(`+${bonus} TOKEN`, '#ffdb75')
           sound.play('coin')
         }
         if (!item.coin && gap < 0.31 && !this.invincible) {
-          this.hits++; this.combo = 1; this.speed *= 0.45; this.invincible = 1.1
-          this.flashCallout(`COLLISION (${this.hits}/5)`, '#ff6b81')
+          this.lastHit = this.elapsed; this.hits++; this.combo = 1; this.speed *= 0.45; this.invincible = 1.1
+          sound.noise(230,.75)
+          if (this.hits === 3) return this.finishRace(false)
+          if (this.hits === 2) sound.play('lose')
+          this.flashCallout(this.hits === 2 ? 'LAST LIFE · STAY COOL' : 'OUCH! · WATCH THE GAP', '#ff6b81')
           this.cameras.main.shake(180, 0.009); this.cameras.main.flash(100, 140, 30, 45); sound.play('hit')
         } else if (!item.coin && gap < 0.58 && gap >= 0.31) {
           this.combo = Math.min(5, this.combo + 1)
-          const bonus = 120 * this.combo
+          this.misses++
+          const perfect = gap < .38
+          const bonus = (perfect ? 160 : 120) * this.combo + (item.rival ? 100 : 0)
           this.score += bonus
-          this.flashCallout(`NEAR MISS ×${this.combo}  +${bonus}`, '#b39cd9')
+          this.flashCallout(`${item.rival ? item.rival+" OUTRUN" : perfect ? "PERFECT DODGE" : "NEAR MISS"} ×${this.combo}  +${bonus}`, '#b39cd9')
           sound.play('coin')
         }
       }
@@ -112,10 +144,14 @@ export class RaceScene extends ArcadeScene {
       if (this.calloutTimer === 0 && this.callout) { this.callout = ''; this.calloutText.setText('') }
     }
     this.items = this.items.filter(item => item.depth < 1.2)
-    this.options.road!.render(this.items,this.lateral,this.distance,this.speed,this.steerSmooth,boosting,this.elapsed,this.invincible)
+    sound.drive(this.speed,Math.abs(rawSteering)>.7 && this.speed>160)
+    const mood = raceEmotion(this.hits,this.elapsed-this.lastHit)
+    this.options.road!.render(this.items,this.lateral,this.distance,this.speed,this.steerSmooth,boosting,this.elapsed,this.invincible,mood)
     this.drawMeters()
-    this.hud.setText(`NIGHT RUN  /  ${Math.max(0, Math.ceil(55 - this.elapsed))}s\n${Math.floor(this.score).toLocaleString()} PTS   ×${this.combo}`)
-    if (this.elapsed >= 55) this.end({ mode: 'race', score: Math.floor(this.score), won: this.hits < 5, detail: `${this.hits} collisions · ${this.combo}× final multiplier` })
+
+    const rival = this.options.challenger
+    this.hud.setText(`${rival === undefined ? 'NIGHT RUN' : '02 / MIDNIGHT RACE · ' + rivals[rival].name}  /  ${Math.max(0, Math.ceil(55 - this.elapsed))}s\n${Math.floor(this.score).toLocaleString()} PTS   ×${this.combo}\n${"♥ ".repeat(3-this.hits)}${"♡ ".repeat(this.hits)} · ${mood.toUpperCase()}`)
+    if (this.elapsed >= 55) this.finishRace(true)
   }
   private drawMeters() {
     const ink = this.ink.clear()
@@ -191,7 +227,8 @@ export class FightScene extends ArcadeScene {
       } else { this.phase = 0; this.aiTimer = 1.1 }
     }
     this.drawArena(block)
-    this.hud.setText(`ROOFTOP RIVAL  /  ${Math.max(0, Math.ceil(40 - this.elapsed))}s\n${this.score} PTS  ·  ${this.combo} HIT COMBO`)
+    const rival = this.options.challenger
+    this.hud.setText(`${rival === undefined ? 'ROOFTOP RIVAL' : '03 / SHOWDOWN · ' + rivals[rival].name}  /  ${Math.max(0, Math.ceil(40 - this.elapsed))}s\n${this.score} PTS  ·  ${this.combo} HIT COMBO`)
     this.status.setText(this.phase === 1 ? 'RIVAL WINDUP — BLOCK OR DODGE' : this.phase === 2 ? 'COUNTER NOW' : gap > 175 ? 'CLOSE THE DISTANCE' : 'FIND YOUR OPENING')
     if (this.health <= 0 || this.enemyHealth <= 0 || this.elapsed >= 40) {
       const won = this.enemyHealth <= 0 || (this.health > 0 && this.health > this.enemyHealth)
@@ -201,7 +238,7 @@ export class FightScene extends ArcadeScene {
   private drawArena(block: boolean) {
     const ink = this.ink
     ink.clear()
-    this.options.arena!.render(this.player,this.rival,this.attack,this.kick,block,this.dodge,this.phase,this.elapsed)
+    this.options.arena!.render(this.player,this.rival,this.attack,this.kick,block,this.dodge,this.phase,this.elapsed,this.health,this.enemyHealth)
     ink.fillStyle(0x111521).fillRect(40, 105, 400, 10).fillRect(840, 105, 400, 10)
     ink.fillStyle(0xd7bc89).fillRect(40, 105, this.health * 4, 10)
     ink.fillStyle(0xb84a63).fillRect(1240 - this.enemyHealth * 4, 105, this.enemyHealth * 4, 10)
